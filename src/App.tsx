@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   extractSpreadsheetId,
   readSettings,
@@ -96,6 +96,26 @@ export function App() {
       setLoading(false);
     }
   }
+
+  // Автообновление данных листа data из таблицы (без сброса формы).
+  useEffect(() => {
+    if (!spreadsheetId) return;
+    let cancelled = false;
+    const refresh = async () => {
+      try {
+        const fresh = await readData(spreadsheetId);
+        if (!cancelled) setData(fresh);
+      } catch {
+        /* временная недоступность — пропускаем */
+      }
+    };
+    refresh();
+    const timer = setInterval(refresh, 15000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [spreadsheetId]);
 
   const diff = currentSheet ? buildDiff(currentSheet, form) : null;
 
