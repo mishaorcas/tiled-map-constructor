@@ -203,15 +203,18 @@ export function fromSettingsSheet(sheet: SettingsSheet): MapSettingsForm {
       allowedHtml: true,
     },
     annotation,
-    palette: defaultPalette(),
+    palette: defaultPalette(steps[0]?.color),
   };
 }
 
-/** Палитра по умолчанию, заполняется из первой ступени легенды. */
-export function defaultPalette(): MapSettingsForm["palette"] {
+/**
+ * Палитра по умолчанию. Если передан базовый цвет (из первой ступени легенды),
+ * используем его, иначе стандартный зелёный.
+ */
+export function defaultPalette(baseColor?: string): MapSettingsForm["palette"] {
   return {
     scaleType: "single",
-    baseColor: "318f63",
+    baseColor: (baseColor && /^[0-9a-f]{6}$/.test(baseColor)) ? baseColor : "318f63",
     secondColor: "c0392b",
     contrast: 0.5,
   };

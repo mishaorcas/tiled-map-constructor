@@ -75,6 +75,8 @@ export function App() {
   const [authToken, setAuthToken] = useState(getAuthState().token);
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  // Показывать ли ошибки валидации (после попытки сохранить).
+  const [showErrors, setShowErrors] = useState(false);
 
   async function connect() {
     setError(null);
@@ -116,7 +118,14 @@ export function App() {
     const refresh = async () => {
       try {
         const fresh = await readData(spreadsheetId);
-        if (!cancelled) setData(fresh);
+        if (!cancelled) {
+          setData(fresh);
+          // Синхронизируем доступные переменные тултипа с колонками данных.
+          setForm((prev) => ({
+            ...prev,
+            tooltip: { ...prev.tooltip, variables: fresh.columns },
+          }));
+        }
       } catch {
         /* временная недоступность — пропускаем */
       }
@@ -130,15 +139,17 @@ export function App() {
   }, [spreadsheetId]);
 
   const diff = currentSheet ? buildDiff(currentSheet, form) : null;
-  const formErrors = validateForm(form);
+  const formErrors = showErrors ? validateForm(form) : [];
 
   async function save() {
     if (!spreadsheetId) return;
     const errs = validateForm(form);
     if (errs.length > 0) {
+      setShowErrors(true);
       setError(errs.map((e) => e.message).join("; "));
       return;
     }
+    setShowErrors(false);
     setError(null);
     setSaveMessage(null);
 

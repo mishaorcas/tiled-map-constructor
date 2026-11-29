@@ -16,16 +16,28 @@ const PAD_Y = 30;
  * Ступени упорядочены по возрастанию colorValue (порог = минимум ступени).
  * value меньше первого порога -> первая ступень; больше последнего -> последняя.
  * null (нет данных) -> noDataColor.
+ *
+ * Для categorical-палитры число сопоставляется со ступенью по ближайшему порогу
+ * (категории в данных — числа, поэтому используем ту же шкалу порогов).
  */
 export function colorForValue(
   value: number | null,
   steps: LegendStep[],
   noDataColor: string,
+  palete: "numeric" | "categorical" = "numeric",
 ): string {
   if (value === null || value === undefined || !Number.isFinite(value)) {
     return `#${noDataColor}`;
   }
   const sorted = [...steps].sort((a, b) => a.colorValue - b.colorValue);
+  if (palete === "categorical") {
+    // Для категорий сопоставляем по равенству/ближайшему порогу.
+    const nearest = sorted.find((s) => s.colorValue === value)
+      ?? sorted.reduce((best, s) =>
+        Math.abs(s.colorValue - value) < Math.abs(best.colorValue - value) ? s : best,
+        sorted[0]);
+    return `#${nearest?.color ?? noDataColor}`;
+  }
   let color = sorted[0]?.color ?? noDataColor;
   for (const s of sorted) {
     if (value >= s.colorValue) color = s.color;
@@ -36,7 +48,10 @@ export function colorForValue(
 
 function formatValue(v: number | null): string {
   if (v === null || v === undefined || !Number.isFinite(v)) return "—";
-  return Number.isInteger(v) ? String(v) : v.toFixed(1);
+  // Локализуем десятичный разделитель: 138.5 -> 138,5.
+  return new Intl.NumberFormat("ru-RU", {
+    maximumFractionDigits: 1,
+  }).format(v);
 }
 
 function Tile({
@@ -49,7 +64,7 @@ function Tile({
   const { colorBy } = form.map;
   const value = row.values[colorBy] ?? null;
   const hasData = value !== null && Number.isFinite(value);
-  const color = colorForValue(value, form.legend.steps, form.tileStyle.noDataColor);
+  const color = colorForValue(value, form.legend.steps, form.tileStyle.noDataColor, form.map.colorPalete);
   const textColor = hasData ? `#${form.tileStyle.textColor}` : `#${form.tileStyle.noDataTextColor}`;
   const tooltip = hasData
     ? `${row.fullName}: ${formatValue(value)}`

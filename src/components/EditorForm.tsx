@@ -3,6 +3,7 @@ import type { MapSettingsForm, DataSheetData } from "../settings";
 import { LEGEND_STEPS_MIN, LEGEND_STEPS_MAX } from "../settings";
 import { applySmartSpaces } from "../russian";
 import { suggestThresholds } from "../palette";
+import { normalizeHex } from "../serialize";
 import { PaletteSection } from "./PaletteSection";
 import { MapPreview } from "./MapPreview";
 
@@ -167,7 +168,7 @@ function LegendSection({
               value={step.color}
               onChange={(e) => {
                 const steps = [...form.legend.steps];
-                steps[i] = { ...step, color: e.target.value };
+                steps[i] = { ...step, color: normalizeHex(e.target.value) };
                 setSteps(steps);
               }}
             />
