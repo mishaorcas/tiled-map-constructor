@@ -161,9 +161,40 @@ export function parseUpdateBottoms(values: string[][]): UpdateBottom[] {
 }
 
 /** Вызвать ссылки обновления (4 GET) по очереди. */
+/**
+ * Внутренние домены Т—Ж, чьи эндпоинты обновления работают только внутри t-j.ru
+ * и не отдают заголовок CORS для внешних сайтов. Их нельзя вызывать из
+ * отдельного конструктора (например, размещённого на GitHub Pages) — иначе
+ * браузер блокирует запрос и сыплет ошибками в консоль.
+ */
+const TJ_INTERNAL_HOSTS = [
+  "sheets.gke.tjournal.tech",
+  "feature-services.tinkoffjournal.ru",
+];
+
+/** Внутренний ли это URL Т—Ж (недоступный извне по CORS). */
+function isInternalTjUrl(url: string): boolean {
+  try {
+    const host = new URL(url).hostname;
+    return TJ_INTERNAL_HOSTS.some((h) => host === h || host.endsWith(`.${h}`));
+  } catch {
+    return false;
+  }
+}
+
 export async function triggerUpdate(bottoms: UpdateBottom[]): Promise<UpdateResult> {
   const results: UpdateResult["results"] = [];
   for (const b of bottoms) {
+    // Пропускаем внутренние URL Т—Ж: вызов извне гарантированно упадёт по CORS.
+    if (isInternalTjUrl(b.url)) {
+      results.push({
+        url: b.url,
+        tab: b.tab,
+        ok: false,
+        error: "Внутренний эндпоинт Т—Ж недоступен извне (CORS).",
+      });
+      continue;
+    }
     try {
       const resp = await fetch(b.url);
       results.push({ url: b.url, tab: b.tab, ok: resp.ok, status: resp.status });
