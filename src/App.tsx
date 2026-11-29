@@ -1,0 +1,216 @@
+import { useState } from "react";
+import {
+  extractSpreadsheetId,
+  readSettings,
+  readData,
+  readUpdateBottoms,
+  triggerUpdate,
+} from "./googleSheets";
+import { fromSettingsSheet, toSettingsSheet } from "./serialize";
+import { buildDiff, validateForm } from "./diff";
+import { EditorForm } from "./components/EditorForm";
+import { SaveBar } from "./components/SaveBar";
+import { getAuthState, getClientId, initGoogleAuth, requestAccessToken, signOut } from "./googleAuth";
+import { buildGrid, writeSettingsGrid } from "./googleSheetsWrite";
+import type {
+  MapSettingsForm,
+  DataSheetData,
+  SettingsSheet,
+  UpdateBottom,
+} from "./settings";
+
+const DEFAULT_FORM: MapSettingsForm = {
+  header: { heading: "", subheading: "", smartSpaces: true },
+  map: { sortBy: "value", colorBy: "value", colorPalete: "numeric" },
+  legend: {
+    unit: "",
+    steps: [
+      { colorValue: 0, colorLegend: "0", color: "dff5e7" },
+      { colorValue: 25, colorLegend: "25", color: "a9dfbf" },
+      { colorValue: 50, colorLegend: "50", color: "70c397" },
+      { colorValue: 100, colorLegend: "100", color: "3fa875" },
+      { colorValue: 150, colorLegend: "150", color: "318f63" },
+    ],
+  },
+  tileStyle: {
+    textColor: "FFF",
+    noDataColor: "EEEEEE",
+    noDataTextColor: "999",
+    noDataTooltip: "Нет данных",
+  },
+  tooltip: {
+    template: "",
+    variables: [],
+    wordForms: [],
+    allowedHtml: true,
+  },
+  annotation: {
+    sourceName: "",
+    sourceUrl: "",
+    showMissingRegionsNote: true,
+  },
+  palette: {
+    scaleType: "single",
+    baseColor: "318f63",
+    secondColor: "c0392b",
+    contrast: 0.5,
+  },
+};
+
+export function App() {
+  const [sheetUrl, setSheetUrl] = useState("");
+  const [spreadsheetId, setSpreadsheetId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [form, setForm] = useState<MapSettingsForm>(DEFAULT_FORM);
+  const [data, setData] = useState<DataSheetData | null>(null);
+  const [currentSheet, setCurrentSheet] = useState<SettingsSheet | null>(null);
+  const [bottoms, setBottoms] = useState<UpdateBottom[]>([]);
+  const [authToken, setAuthToken] = useState(getAuthState().token);
+  const [saving, setSaving] = useState(false);
+  const [saveMessage, setSaveMessage] = useState<string | null>(null);
+
+  async function connect() {
+    setError(null);
+    const id = extractSpreadsheetId(sheetUrl);
+    if (!id) {
+      setError("Не удалось извлечь ID таблицы из ссылки.");
+      return;
+    }
+    setLoading(true);
+    try {
+      const [settings, dataSheet, updateBottoms] = await Promise.all([
+        readSettings(id),
+        readData(id),
+        readUpdateBottoms(id),
+      ]);
+      setCurrentSheet(settings);
+      setData(dataSheet);
+      setBottoms(updateBottoms);
+      const loaded = fromSettingsSheet(settings);
+      setForm({ ...loaded, tooltip: { ...loaded.tooltip, variables: dataSheet.columns } });
+      setSpreadsheetId(id);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const diff = currentSheet ? buildDiff(currentSheet, form) : null;
+
+  async function save() {
+    if (!spreadsheetId) return;
+    const errs = validateForm(form);
+    if (errs.length > 0) {
+      setError(errs.map((e) => e.message).join("; "));
+      return;
+    }
+    setError(null);
+    setSaveMessage(null);
+
+    // Если не настроен client_id, сразу показываем понятную подсказку.
+    if (!getClientId()) {
+      setError(
+        "Сохранение недоступно: не задан VITE_GOOGLE_CLIENT_ID. " +
+        "Добавьте его в .env.local (см. Google Cloud Console → Credentials → OAuth client ID) " +
+        "и перезапустите `npm run dev`.",
+      );
+      return;
+    }
+
+    // Гарантируем наличие токена OAuth.
+    let token = authToken;
+    if (!token) {
+      try {
+        await initGoogleAuth(setAuthToken);
+        token = await requestAccessToken();
+        setAuthToken(token);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e));
+        return;
+      }
+    }
+    if (!token) {
+      setError("Не удалось получить доступ к Google (пустой токен).");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const grid = buildGridFromForm();
+      const res = await writeSettingsGrid(spreadsheetId, token, grid);
+      if (!res.ok) {
+        setError(res.error ?? "Не удалось записать в таблицу.");
+      } else {
+        setSaveMessage(`Сохранено (обновлено ячеек: ${res.updatedCells ?? "—"}).`);
+        const next = fromSettingsSheet(toSettingsSheet(form));
+        setForm({ ...next, tooltip: { ...next.tooltip, variables: data?.columns ?? [] } });
+        setCurrentSheet(toSettingsSheet(form));
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function buildGridFromForm(): string[][] {
+    const sheet = toSettingsSheet(form);
+    return buildGrid(sheet);
+  }
+
+  async function updateMap() {
+    if (!bottoms.length) return;
+    const res = await triggerUpdate(bottoms);
+    setError(res.hasErrors ? "Часть ссылок обновления вернула ошибку." : null);
+  }
+
+  return (
+    <div className="app">
+      <h1>Конструктор плиточной карты</h1>
+
+      <section className="card">
+        <h2>Подключение таблицы</h2>
+        <label>
+          Ссылка на Google-таблицу
+          <input
+            value={sheetUrl}
+            onChange={(e) => setSheetUrl(e.target.value)}
+            placeholder="https://docs.google.com/spreadsheets/d/..."
+          />
+        </label>
+        <button onClick={connect} disabled={loading}>
+          {loading ? "Чтение…" : "Подключить"}
+        </button>
+        {error && <p className="error">{error}</p>}
+        {data && (
+          <p className="muted">
+            Подключено: {data.rows.length} регионов · столбцы: {data.columns.join(", ")}
+          </p>
+        )}
+      </section>
+
+      {spreadsheetId && (
+        <>
+          <EditorForm form={form} setForm={setForm} data={data} />
+          <SaveBar
+            diff={diff}
+            onSave={save}
+            onUpdate={updateMap}
+            errors={[]}
+            bottoms={bottoms}
+            authToken={authToken}
+            saving={saving}
+            saveMessage={saveMessage}
+            clientIdConfigured={Boolean(getClientId())}
+            onSignOut={() => {
+              signOut();
+              setAuthToken("");
+            }}
+          />
+        </>
+      )}
+    </div>
+  );
+}

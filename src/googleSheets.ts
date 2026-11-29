@@ -1,0 +1,179 @@
+/**
+ * Работа с Google Sheets: чтение data/settings/update_bottoms и запись settings.
+ *
+ * Чтение происходит через публичный gviz-эндпоинт (работает без ключа для
+ * публичных таблиц). Запись — через Google Sheets API v4 (batchUpdate),
+ * требует OAuth под аккаунтом редактора.
+ */
+import {
+  DataSheetData,
+  DataRow,
+  DataColumnStats,
+  SettingsSheet,
+  SettingsRow,
+  SETTINGS_COLUMNS,
+  UpdateBottom,
+  UpdateResult,
+} from "./settings";
+import { emptySettingsRow } from "./serialize";
+
+/** Достать spreadsheetId из URL. */
+export function extractSpreadsheetId(url: string): string | null {
+  const m = url.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+  return m ? m[1] : null;
+}
+
+/** Собрать URL публичного gviz-чтения листа по имени. */
+export function gvizUrl(id: string, sheet: string): string {
+  return `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(sheet)}`;
+}
+
+/** Получить сырой gviz-ответ в виде массива строк (string[][]). */
+export async function fetchSheetValues(id: string, sheet: string): Promise<string[][]> {
+  const res = await fetch(gvizUrl(id, sheet));
+  const raw = await res.text();
+  const start = raw.indexOf("google.visualization.Query.setResponse(");
+  if (start === -1) throw new Error(`Не удалось прочитать лист "${sheet}".`);
+  const jsonStart = raw.indexOf("(", start) + 1;
+  const jsonEnd = raw.lastIndexOf(");");
+  if (jsonEnd <= jsonStart) throw new Error(`Не удалось прочитать лист "${sheet}".`);
+  const json = JSON.parse(raw.slice(jsonStart, jsonEnd));
+  if (json.status !== "ok") throw new Error(`Ошибка чтения листа "${sheet}": ${json.errors?.message ?? ""}`);
+  const cols = json.table.cols.map((c: { label?: string }) => c.label ?? "");
+  return json.table.rows.map((r: { c: Array<{ v?: unknown } | null> }) =>
+    cols.map((_: string, i: number) => {
+      const cell = r.c[i];
+      return cell && cell.v !== undefined && cell.v !== null ? String(cell.v) : "";
+    }),
+  );
+}
+
+/** Прочитать и распарсить лист settings в SettingsSheet. */
+export async function readSettings(id: string): Promise<SettingsSheet> {
+  const values = await fetchSheetValues(id, "settings");
+  if (values.length === 0) throw new Error("Лист settings пуст.");
+
+  // Первая строка — заголовок, дальше легенда и словоформы.
+  const header = rowFrom(values[0]);
+  const legendRows: SettingsRow[] = [];
+  const wordFormRows: SettingsRow[] = [];
+  for (let r = 1; r < values.length; r++) {
+    const row = rowFrom(values[r]);
+    if (row.color !== "" || row.colorValue !== "" || row.colorLegend !== "") {
+      legendRows.push(row);
+    } else if (row.wordFormNumber !== "" || row.wordFormValue !== "") {
+      wordFormRows.push(row);
+    }
+  }
+  return { header, legendRows, wordFormRows };
+}
+
+/** Преобразовать массив значений в SettingsRow по известному порядку колонок. */
+function rowFrom(values: string[]): SettingsRow {
+  const row = emptySettingsRow();
+  SETTINGS_COLUMNS.forEach((col, i) => {
+    row[col] = values[i] ?? "";
+  });
+  return row;
+}
+
+/** Прочитать и распарсить лист data. */
+export async function readData(id: string): Promise<DataSheetData> {
+  const values = await fetchSheetValues(id, "data");
+  if (values.length === 0) return { columns: [], rows: [], statsByColumn: {} };
+  const header = values[0];
+
+  const rows: DataRow[] = [];
+  for (let r = 1; r < values.length; r++) {
+    const row = values[r];
+    const num = (i: number) => {
+      const v = row[i];
+      if (v === undefined || v === "") return null;
+      const n = parseFloat(v);
+      return Number.isFinite(n) ? n : null;
+    };
+    const valuesByCol: Record<string, number | null> = {};
+    header.forEach((col, ci) => { if (col) valuesByCol[col] = num(ci); });
+    rows.push({
+      fullName: row[0] ?? "",
+      name: row[1] ?? "",
+      x: num(2),
+      y: num(3),
+      values: valuesByCol,
+    });
+  }
+
+  const statsByColumn: Record<string, DataColumnStats> = {};
+  header.forEach((col) => {
+    const nums = rows
+      .map((r) => r.values[col])
+      .filter((v): v is number => typeof v === "number" && Number.isFinite(v));
+    if (nums.length === 0) return;
+    const sorted = [...nums].sort((a, b) => a - b);
+    const mid = Math.floor(sorted.length / 2);
+    const median = sorted.length % 2
+      ? sorted[mid]
+      : (sorted[mid - 1] + sorted[mid]) / 2;
+    statsByColumn[col] = {
+      key: col,
+      min: sorted[0],
+      max: sorted[sorted.length - 1],
+      median,
+      sortedValues: sorted,
+    };
+  });
+
+  return { columns: header, rows, statsByColumn };
+}
+
+/** Прочитать update_bottoms: 2 группы (Тест/Прод) x 2 вкладки. */
+export async function readUpdateBottoms(id: string): Promise<UpdateBottom[]> {
+  const values = await fetchSheetValues(id, "update_bottoms");
+  return parseUpdateBottoms(values);
+}
+
+/**
+ * Разобрать сырые строки update_bottoms в список ссылок.
+ * Формат: строка 0 = id; строка 1 = заголовки групп; далее строки данных:
+ * имя вкладки + по ссылке на каждую группу.
+ */
+export function parseUpdateBottoms(values: string[][]): UpdateBottom[] {
+  const bottoms: UpdateBottom[] = [];
+  let groups: string[] = [];
+  const seenUrl = new Set<string>();
+  for (let r = 0; r < values.length; r++) {
+    const row = values[r];
+    if (r === 1) {
+      groups = row.slice(1).map((g) => g.trim());
+      continue;
+    }
+    if (!row[0] || row[0].trim() === "" || row[0].trim() === "id") continue;
+    const tab = row[0].trim().toLowerCase();
+    for (let gi = 0; gi < groups.length; gi++) {
+      const url = row[gi + 1];
+      if (url && url.trim() !== "" && !seenUrl.has(url)) {
+        seenUrl.add(url);
+        bottoms.push({ tab, group: groups[gi], url: url.trim() });
+      }
+    }
+  }
+  return bottoms;
+}
+
+/** Вызвать ссылки обновления (4 GET) по очереди. */
+export async function triggerUpdate(bottoms: UpdateBottom[]): Promise<UpdateResult> {
+  const results: UpdateResult["results"] = [];
+  for (const b of bottoms) {
+    try {
+      const resp = await fetch(b.url);
+      results.push({ url: b.url, tab: b.tab, ok: resp.ok, status: resp.status });
+    } catch (e) {
+      results.push({ url: b.url, tab: b.tab, ok: false, error: e instanceof Error ? e.message : String(e) });
+    }
+  }
+  return {
+    triggered: true,
+    hasErrors: results.some((r) => !r.ok),
+    results,
+  };
+}

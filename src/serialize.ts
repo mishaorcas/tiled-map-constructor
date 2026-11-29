@@ -1,0 +1,226 @@
+/**
+ * Сериализация между формой (MapSettingsForm) и листом settings (SettingsSheet).
+ *
+ * Лист settings — прямоугольная сетка. Первая строка — "головная" (заголовки,
+ * стили, тултип, аннотация). Далее строки легенды (color/colorValue/colorLegend),
+ * затем строки словоформ (wordFormNumber/wordFormValue/wordFormVar/wordFormText).
+ */
+import {
+  MapSettingsForm,
+  SettingsSheet,
+  SettingsRow,
+  SETTINGS_COLUMNS,
+  HexColor,
+  ColorPalete,
+  WordFormMode,
+  GRAY_FONT_OPEN,
+  GRAY_FONT_CLOSE,
+  SUBHEADING_FONT_OPEN,
+  SUBHEADING_FONT_CLOSE,
+} from "./settings";
+
+/** Пустая строка settings. */
+export function emptySettingsRow(): SettingsRow {
+  const row = {} as SettingsRow;
+  for (const c of SETTINGS_COLUMNS) row[c] = "";
+  return row;
+}
+
+/** Нормализация HEX: убрать '#' и привести к нижнему регистру. */
+export function normalizeHex(hex: string): HexColor {
+  return hex.replace(/^#/, "").toLowerCase();
+}
+
+/** Обернуть в серый <font>, если ещё не обёрнут. */
+export function wrapGray(text: string): string {
+  if (text.startsWith(GRAY_FONT_OPEN) && text.endsWith(GRAY_FONT_CLOSE)) {
+    return text;
+  }
+  return `${GRAY_FONT_OPEN}${text}${GRAY_FONT_CLOSE}`;
+}
+
+/** Снять серую обёртку. */
+export function unwrapGray(text: string): string {
+  if (text.startsWith(GRAY_FONT_OPEN) && text.endsWith(GRAY_FONT_CLOSE)) {
+    return text.slice(GRAY_FONT_OPEN.length, -GRAY_FONT_CLOSE.length);
+  }
+  return text;
+}
+
+/** Снять обёртку подзаголовка <font color="black">, если есть. */
+export function unwrapSubheading(text: string): string {
+  if (text.startsWith(SUBHEADING_FONT_OPEN) && text.endsWith(SUBHEADING_FONT_CLOSE)) {
+    return text.slice(SUBHEADING_FONT_OPEN.length, -SUBHEADING_FONT_CLOSE.length);
+  }
+  return text;
+}
+
+/** Оставить в строке только hex-подобную часть (для textColor и т.п.). */
+function stripHtmlTag(text: string): string {
+  return text.replace(/<\/?[^>]+>/g, "").trim();
+}
+
+/**
+ * Форма -> SettingsSheet.
+ * Возвращает строки в том же порядке, что и таблица.
+ */
+export function toSettingsSheet(form: MapSettingsForm): SettingsSheet {
+  const header = emptySettingsRow();
+  header.heading = wrapGray(form.header.heading);
+  header.subheading = form.header.subheading
+    ? `${SUBHEADING_FONT_OPEN}${form.header.subheading}${SUBHEADING_FONT_CLOSE}`
+    : "";
+  header.sortBy = form.map.sortBy;
+  header.colorBy = form.map.colorBy;
+  header.colorPalete = form.map.colorPalete;
+  header.textColor = normalizeHex(form.tileStyle.textColor);
+  header.noDataColor = normalizeHex(form.tileStyle.noDataColor);
+  header.noDataTextColor = normalizeHex(form.tileStyle.noDataTextColor);
+  header.noDataTooltip = form.tileStyle.noDataTooltip;
+  header.tooltip = wrapGray(form.tooltip.template);
+  header.annotation = buildAnnotation(form);
+
+  // Легенда: по строке на ступень.
+  const legendRows: SettingsRow[] = form.legend.steps.map((step, i) => {
+    const row = emptySettingsRow();
+    row.color = normalizeHex(step.color);
+    row.colorValue = String(step.colorValue);
+    // Единица измерения добавляется к подписи первой строки.
+    const unitSuffix = i === 0 && form.legend.unit ? ` ${form.legend.unit}` : "";
+    row.colorLegend = `${step.colorLegend}${unitSuffix}`;
+    return row;
+  });
+
+  // Словоформы: по 3 строки на каждое слово (wordFormNumber).
+  const wordFormRows: SettingsRow[] = [];
+  for (const wf of form.tooltip.wordForms) {
+    const valueCols = wf.mode === "number" ? ["1", "2", "5"] : ["+", "-", "0"];
+    for (let k = 0; k < 3; k++) {
+      const row = emptySettingsRow();
+      row.wordFormNumber = String(wf.number);
+      row.wordFormValue = valueCols[k];
+      row.wordFormVar = wf.varColumn;
+      row.wordFormText = wf.forms[k];
+      wordFormRows.push(row);
+    }
+  }
+
+  return { header, legendRows, wordFormRows };
+}
+
+/**
+ * SettingsSheet -> форма.
+ * Заполняет то, что удаётся распознать; непонятное возвращает как есть.
+ */
+export function fromSettingsSheet(sheet: SettingsSheet): MapSettingsForm {
+  const h = sheet.header;
+
+  const header = {
+    heading: unwrapGray(h.heading),
+    subheading: unwrapSubheading(h.subheading),
+    smartSpaces: true,
+  };
+
+  const map = {
+    sortBy: h.sortBy,
+    colorBy: h.colorBy,
+    colorPalete: (h.colorPalete as ColorPalete) || "numeric",
+  };
+
+  const steps = sheet.legendRows
+    .filter((r) => r.colorValue !== "" || r.color !== "")
+    .map((r) => ({
+      colorValue: parseFloat(r.colorValue),
+      colorLegend: stripHtmlTag(r.colorLegend),
+      color: normalizeHex(r.color),
+    }));
+
+  // Единица измерения — из первой строки, отбрасываем порог в начале.
+  // Напр. "0 тыс. руб." -> порог "0", единица "тыс. руб.".
+  const firstLegend = steps[0]?.colorLegend ?? "";
+  let unit = "";
+  if (steps.length > 0 && firstLegend !== "") {
+    const m = firstLegend.match(/^(\S+)\s+(.+)$/);
+    if (m && !/^[+-]?\d/.test(m[2])) {
+      unit = m[2];
+      // Снять единицу с подписи первой ступени (идемпотентность roundtrip).
+      steps[0] = { ...steps[0], colorLegend: m[1] };
+    }
+  }
+
+  const tileStyle = {
+    textColor: normalizeHex(stripHtmlTag(h.textColor) || "#FFF"),
+    noDataColor: normalizeHex(stripHtmlTag(h.noDataColor) || "#EEEEEE"),
+    noDataTextColor: normalizeHex(stripHtmlTag(h.noDataTextColor) || "#999"),
+    noDataTooltip: h.noDataTooltip,
+  };
+
+  // Сгруппировать словоформы по wordFormNumber.
+  const wordForms: MapSettingsForm["tooltip"]["wordForms"] = [];
+  const byNum = new Map<string, SettingsRow[]>();
+  for (const r of sheet.wordFormRows) {
+    const num = r.wordFormNumber;
+    if (!num) continue;
+    if (!byNum.has(num)) byNum.set(num, []);
+    byNum.get(num)!.push(r);
+  }
+  for (const [num, rows] of byNum) {
+    const mode: WordFormMode = rows.some((r) => r.wordFormValue === "+") ? "sign" : "number";
+    const forms: [string, string, string] = ["", "", ""];
+    rows.forEach((r) => {
+      const idx = r.wordFormValue === "1" || r.wordFormValue === "+" ? 0
+        : r.wordFormValue === "2" || r.wordFormValue === "-" ? 1
+        : 2;
+      forms[idx] = r.wordFormText;
+    });
+    wordForms.push({ number: Number(num), varColumn: rows[0].wordFormVar, mode, forms });
+  }
+
+  const annotation = parseAnnotation(h.annotation);
+
+  return {
+    header,
+    map,
+    legend: { unit, steps },
+    tileStyle,
+    tooltip: {
+      template: unwrapGray(h.tooltip),
+      variables: [],
+      wordForms,
+      allowedHtml: true,
+    },
+    annotation,
+    palette: defaultPalette(),
+  };
+}
+
+/** Палитра по умолчанию, заполняется из первой ступени легенды. */
+export function defaultPalette(): MapSettingsForm["palette"] {
+  return {
+    scaleType: "single",
+    baseColor: "318f63",
+    secondColor: "c0392b",
+    contrast: 0.5,
+  };
+}
+
+/** Построить аннотацию по шаблону из реальной таблицы. */
+export function buildAnnotation(form: MapSettingsForm): string {
+  const { sourceName, sourceUrl, showMissingRegionsNote } = form.annotation;
+  const missingNote = showMissingRegionsNote
+    ? "На графике могут быть отображены не все регионы из&#8209;за отсутствия данных. "
+    : "";
+  const source = `Источник: <a href="${sourceUrl}" target="_blank" style="color: #1314c3; text-decoration:none">${sourceName}</a>`;
+  return `Наводите на регионы, чтобы получить больше информации. ${missingNote}${source}`;
+}
+
+/** Разобрать аннотацию в форму. */
+function parseAnnotation(raw: string): MapSettingsForm["annotation"] {
+  const linkMatch = raw.match(/<a href="([^"]*)"[^>]*>([^<]*)<\/a>/);
+  const hasMissing = raw.includes("не все регионы");
+  return {
+    sourceName: linkMatch?.[2] ?? "",
+    sourceUrl: linkMatch?.[1] ?? "",
+    showMissingRegionsNote: hasMissing,
+  };
+}

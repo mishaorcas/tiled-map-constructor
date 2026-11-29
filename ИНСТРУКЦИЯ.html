@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Конструктор плиточной карты — инструкция</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: #1a1a1a;
+      background: #f6f7f9;
+      line-height: 1.6;
+    }
+    .wrap { max-width: 860px; margin: 0 auto; padding: 32px 20px 80px; }
+    h1 { font-size: 26px; }
+    h2 { font-size: 19px; margin-top: 36px; border-bottom: 2px solid #e3e6ea; padding-bottom: 6px; }
+    h3 { font-size: 16px; margin-top: 22px; }
+    .card {
+      background: #fff;
+      border: 1px solid #e3e6ea;
+      border-radius: 10px;
+      padding: 18px;
+      margin: 14px 0;
+    }
+    code, .cmd {
+      background: #eef1f5;
+      border-radius: 5px;
+      padding: 2px 6px;
+      font-family: ui-monospace, "SF Mono", Menlo, monospace;
+      font-size: 0.9em;
+    }
+    pre {
+      background: #1e1e1e;
+      color: #e6e6e6;
+      border-radius: 8px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: ui-monospace, Menlo, monospace;
+    }
+    pre .cmd { background: none; color: inherit; padding: 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 12px 0; }
+    th, td { border: 1px solid #e3e6ea; padding: 8px 10px; text-align: left; vertical-align: top; }
+    th { background: #f1f3f5; }
+    .tip {
+      background: #fff8e6;
+      border-left: 4px solid #f0a500;
+      padding: 10px 14px;
+      border-radius: 0 6px 6px 0;
+      margin: 12px 0;
+    }
+    .warn {
+      background: #fdf0f0;
+      border-left: 4px solid #c0392b;
+      padding: 10px 14px;
+      border-radius: 0 6px 6px 0;
+      margin: 12px 0;
+    }
+    .ok {
+      background: #f0faf4;
+      border-left: 4px solid #27ae60;
+      padding: 10px 14px;
+      border-radius: 0 6px 6px 0;
+      margin: 12px 0;
+    }
+    .steps { counter-reset: step; list-style: none; padding-left: 0; }
+    .steps > li { position: relative; padding-left: 40px; margin: 10px 0; }
+    .steps > li::before {
+      counter-increment: step;
+      content: counter(step);
+      position: absolute;
+      left: 0; top: 2px;
+      width: 26px; height: 26px;
+      background: #1314c3;
+      color: #fff;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 600; font-size: 14px;
+    }
+    .muted { color: #666; font-size: 13px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>Конструктор плиточной карты</h1>
+  <p class="muted">
+    Веб-приложение, которое читает Google-таблицу карты, помогает заполнить форму настроек,
+    генерирует палитру и готовит настройки для листа <code>settings</code>.
+  </p>
+
+  <h2>1. Запуск</h2>
+  <ol class="steps">
+    <li>Установить зависимости (один раз):</li>
+  </ol>
+  <pre>cd /Users/m.shalygin/Desktop/tiled-map-constructor
+npm install --strict-ssl=false</pre>
+  <div class="tip">
+    Флаг <code>--strict-ssl=false</code> нужен из-за самоподписанного сертификата на этой машине.
+    Если npm работает без ошибок — можно просто <code>npm install</code>.
+  </div>
+
+  <ol class="steps" start="2">
+    <li>Запустить dev-сервер:</li>
+  </ol>
+  <pre>npm run dev</pre>
+
+  <p>Открыть в браузере: <strong>http://localhost:5173</strong></p>
+  <div class="tip">Если порт занят, Vite сам предложит другой (например 5174) — открой адрес из консоли.</div>
+
+  <h3>Команды</h3>
+  <table>
+    <tr><th>Команда</th><th>Что делает</th></tr>
+    <tr><td><code>npm install</code></td><td>Установить зависимости (первый раз)</td></tr>
+    <tr><td><code>npm run dev</code></td><td>Запустить dev-сервер с автоперезагрузкой</td></tr>
+    <tr><td><code>npm run build</code></td><td>Собрать production-версию в <code>dist/</code></td></tr>
+    <tr><td><code>npm run preview</code></td><td>Посмотреть собранную версию из <code>dist/</code></td></tr>
+    <tr><td><code>npm run typecheck</code></td><td>Проверить типы TypeScript</td></tr>
+    <tr><td><code>npm test</code></td><td>Запустить тесты (81 шт.)</td></tr>
+  </table>
+
+  <h2>2. Основной сценарий (за ~10 минут)</h2>
+  <ol class="steps">
+    <li>Вставь ссылку на свою Google-таблицу в поле «Ссылка на Google-таблицу» → нажми <strong>«Подключить»</strong>.</li>
+    <li>Заполни заголовок и подзаголовок.</li>
+    <li>Настрой легенду: 4–6 ступеней (порог, подпись, цвет) и единицу измерения.</li>
+    <li>Выбери базовый цвет → нажми <strong>«Сгенерировать палитру»</strong> — цвета подставятся в легенду.</li>
+    <li>Напиши тултип (кнопки-чипы <code>{value}</code>, <code>{salary_mean}</code>, <code>^1^</code>), при необходимости добавь склонения.</li>
+    <li>Укажи источник (название + ссылка).</li>
+    <li>Нажми <strong>«Показать диф»</strong> → проверь изменения → <strong>«Сохранить в таблицу»</strong> → <strong>«Обновить карту»</strong>.</li>
+  </ol>
+
+  <h2>3. Разделы формы</h2>
+  <table>
+    <tr><th>Секция</th><th>Что настраивает</th></tr>
+    <tr>
+      <td><strong>Заголовок и подзаголовок</strong></td>
+      <td>
+        Текст заголовка (<code>heading</code>) и подзаголовка (<code>subheading</code>).
+        Галочка «неразрывные пробелы» сама ставит <code>&nbsp;</code> перед годами и короткими предлогами
+        («в 2025 году»). Пустой подзаголовок = пустая ячейка.
+      </td>
+    </tr>
+    <tr>
+      <td><strong>Настройки данных</strong></td>
+      <td>
+        <code>sortBy</code> — по какому столбцу сортировать, <code>colorBy</code> — по какому красить,
+        тип <code>numeric</code> / <code>categorical</code>.
+      </td>
+    </tr>
+    <tr>
+      <td><strong>Легенда</strong></td>
+      <td>Ступени (4–6): порог, подпись, цвет. Единица измерения добавляется к первой строке.</td>
+    </tr>
+    <tr>
+      <td><strong>Цвета (автогенерация)</strong></td>
+      <td>Базовый цвет, тип шкалы (Single Hue / Diverging), контраст. Кнопка «Сгенерировать палитру».</td>
+    </tr>
+    <tr>
+      <td><strong>Стили плиток</strong></td>
+      <td>Цвет текста, цвет плитки/текста без данных, тултип «Нет данных».</td>
+    </tr>
+    <tr>
+      <td><strong>Тултип</strong></td>
+      <td>Текст с переменными <code>{...}</code> и склоняемыми словами <code>^N^</code>.</td>
+    </tr>
+    <tr>
+      <td><strong>Аннотация</strong></td>
+      <td>Название источника + ссылка + фраза про отсутствующие регионы.</td>
+    </tr>
+  </table>
+
+  <h2>4. Что умеет конструктор автоматически</h2>
+  <ul>
+    <li>Оборачивает заголовок и тултип в серый <code>&lt;font color="#808080"&gt;</code>.</li>
+    <li>Оборачивает подзаголовок в <code>&lt;font color="black"&gt;</code>.</li>
+    <li>Подставляет неразрывные пробелы (U+00A0) и неразрывный дефис в «из‑за».</li>
+    <li>Генерирует палитру из базового цвета (chroma-js).</li>
+    <li>Собирает аннотацию по шаблону с гиперссылкой источника.</li>
+    <li>Показывает диф «было → станет» перед сохранением.</li>
+  </ul>
+
+  <h2>5. Текущие ограничения</h2>
+  <div class="warn">
+    <strong>Запись в таблицу пока не работает.</strong> Кнопка «Сохранить в таблицу» — заглушка.
+    Для реальной записи в лист <code>settings</code> нужен Google OAuth (scope <code>spreadsheets</code>)
+    и решение о хостинге. Чтение таблицы уже работает без ключа через публичный gviz.
+  </div>
+  <div class="warn">
+    Лист <code>data</code> (данные по регионам) — только чтение, редактировать его нельзя.
+  </div>
+
+  <h2>6. Технологии и структура</h2>
+  <ul>
+    <li><strong>Фронт:</strong> React 19 + TypeScript + Vite 5, chroma-js для палитр.</li>
+    <li><strong>Логика:</strong> чистая, вынесена в модули <code>src/</code> и покрыта тестами.</li>
+    <li><strong>Схема:</strong> сверена с реальной шаблонной таблицей (листы <code>settings</code>, <code>data</code>, <code>update_bottoms</code>).</li>
+  </ul>
+
+  <div class="ok">Готово. После запуска просто подключи таблицу и заполни форму — превью и диф помогут всё проверить перед сохранением.</div>
+
+</div>
+</body>
+</html>
