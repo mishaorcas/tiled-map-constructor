@@ -83,21 +83,23 @@ export function MapPreview({ form, data }: Props) {
   const outerRef = useRef<HTMLDivElement | null>(null);
   const [scale, setScale] = useState(1);
 
-  if (!data || data.rows.length === 0) {
-    return <p className="muted">Нет данных для отображения карты.</p>;
-  }
+  const hasData = !!data && data.rows.length > 0;
 
-  let maxX = 0;
-  let maxY = 0;
-  for (const r of data.rows) {
-    if (r.x !== null && r.x > maxX) maxX = r.x;
-    if (r.y !== null && r.y > maxY) maxY = r.y;
+  let naturalWidth = 1;
+  let naturalHeight = 1;
+  if (hasData && data) {
+    let maxX = 0;
+    let maxY = 0;
+    for (const r of data.rows) {
+      if (r.x !== null && r.x > maxX) maxX = r.x;
+      if (r.y !== null && r.y > maxY) maxY = r.y;
+    }
+    naturalWidth = PAD_X * 2 + maxX * (TILE_SIZE + TILE_GAP) + TILE_SIZE;
+    naturalHeight = PAD_Y * 2 + maxY * (TILE_SIZE + TILE_GAP) + TILE_SIZE;
   }
-
-  const naturalWidth = PAD_X * 2 + maxX * (TILE_SIZE + TILE_GAP) + TILE_SIZE;
-  const naturalHeight = PAD_Y * 2 + maxY * (TILE_SIZE + TILE_GAP) + TILE_SIZE;
 
   // Подгоняем масштаб под доступную ширину контейнера.
+  // Хуки всегда вызываются безусловно (требование React).
   useEffect(() => {
     const el = outerRef.current;
     if (!el) return;
@@ -110,6 +112,10 @@ export function MapPreview({ form, data }: Props) {
     ro.observe(el);
     return () => ro.disconnect();
   }, [naturalWidth]);
+
+  if (!hasData || !data) {
+    return <p className="muted">Нет данных для отображения карты.</p>;
+  }
 
   return (
     <div className="map-preview" ref={outerRef}>
