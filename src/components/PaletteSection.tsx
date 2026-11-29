@@ -12,25 +12,31 @@ interface Props {
  * генерации палитры для всех ступеней легенды.
  */
 export function PaletteSection({ form, setForm }: Props) {
-  const set = (patch: Partial<MapSettingsForm["palette"]>) =>
-    setForm((prev) => ({ ...prev, palette: { ...prev.palette, ...patch } }));
-
   const steps = form.legend.steps.length || 1;
 
-  function apply() {
+  /**
+   * Обновить настройки палитры и сразу применить сгенерированную палитру
+   * к цветам ступеней легенды (автогенерация без отдельной кнопки).
+   */
+  function apply(patch: Partial<MapSettingsForm["palette"]>) {
+    const nextPalette = { ...form.palette, ...patch };
     const palette = generatePalette({
-      baseColor: form.palette.baseColor,
-      secondColor: form.palette.secondColor,
+      baseColor: nextPalette.baseColor,
+      secondColor: nextPalette.secondColor,
       steps,
-      scaleType: form.palette.scaleType,
-      contrast: form.palette.contrast,
+      scaleType: nextPalette.scaleType,
+      contrast: nextPalette.contrast,
     });
     setForm((prev) => {
       const next = [...prev.legend.steps];
       palette.forEach((hex, i) => {
         if (next[i]) next[i] = { ...next[i], color: hex };
       });
-      return { ...prev, legend: { ...prev.legend, steps: next } };
+      return {
+        ...prev,
+        palette: { ...prev.palette, ...patch },
+        legend: { ...prev.legend, steps: next },
+      };
     });
   }
 
@@ -45,7 +51,7 @@ export function PaletteSection({ form, setForm }: Props) {
             <input
               type="color"
               value={`#${form.palette.baseColor}`}
-              onChange={(e) => set({ baseColor: e.target.value.replace("#", "") })}
+              onChange={(e) => apply({ baseColor: e.target.value.replace("#", "") })}
             />
             <span>{form.palette.baseColor}</span>
           </div>
@@ -55,7 +61,7 @@ export function PaletteSection({ form, setForm }: Props) {
           Тип шкалы
           <select
             value={form.palette.scaleType}
-            onChange={(e) => set({ scaleType: e.target.value as ScaleType })}
+            onChange={(e) => apply({ scaleType: e.target.value as ScaleType })}
           >
             <option value="single">Single Hue (светлый → тёмный)</option>
             <option value="diverging">Diverging (A → нейтральный → B)</option>
@@ -71,7 +77,7 @@ export function PaletteSection({ form, setForm }: Props) {
               <input
                 type="color"
                 value={`#${form.palette.secondColor}`}
-                onChange={(e) => set({ secondColor: e.target.value.replace("#", "") })}
+                onChange={(e) => apply({ secondColor: e.target.value.replace("#", "") })}
               />
               <span>{form.palette.secondColor}</span>
             </div>
@@ -87,13 +93,11 @@ export function PaletteSection({ form, setForm }: Props) {
           max="1"
           step="0.05"
           value={form.palette.contrast}
-          onChange={(e) => set({ contrast: parseFloat(e.target.value) })}
+          onChange={(e) => apply({ contrast: parseFloat(e.target.value) })}
         />
       </label>
 
-      <button type="button" className="primary" onClick={apply}>
-        Сгенерировать палитру ({steps} цветов)
-      </button>
+      <p className="muted">Цвета обновляются автоматически при изменении параметров.</p>
 
       <div className="palette-preview">
         {form.legend.steps.map((step, i) => (
