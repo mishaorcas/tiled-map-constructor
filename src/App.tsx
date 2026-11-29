@@ -90,10 +90,16 @@ export function App() {
       setCurrentSheet(settings);
       setData(dataSheet);
       setBottoms(updateBottoms);
+      setSaveMessage(null);
       const loaded = fromSettingsSheet(settings);
       setForm({ ...loaded, tooltip: { ...loaded.tooltip, variables: dataSheet.columns } });
       setSpreadsheetId(id);
     } catch (e) {
+      // Ошибка подключения: сбрасываем устаревшие данные, чтобы не показывать чужой контент.
+      setCurrentSheet(null);
+      setData(null);
+      setBottoms([]);
+      setSpreadsheetId(null);
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setLoading(false);
@@ -121,6 +127,7 @@ export function App() {
   }, [spreadsheetId]);
 
   const diff = currentSheet ? buildDiff(currentSheet, form) : null;
+  const formErrors = validateForm(form);
 
   async function save() {
     if (!spreadsheetId) return;
@@ -187,6 +194,7 @@ export function App() {
     if (!bottoms.length) return;
     const res = await triggerUpdate(bottoms);
     setError(res.hasErrors ? "Часть ссылок обновления вернула ошибку." : null);
+    setSaveMessage(res.hasErrors ? null : "Карта обновлена.");
   }
 
   return (
@@ -221,7 +229,7 @@ export function App() {
             diff={diff}
             onSave={save}
             onUpdate={updateMap}
-            errors={[]}
+            errors={formErrors}
             bottoms={bottoms}
             authToken={authToken}
             saving={saving}
