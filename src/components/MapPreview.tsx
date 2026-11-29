@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import type { MapSettingsForm, DataSheetData, DataRow, LegendStep } from "../settings";
 
 interface Props {
@@ -65,7 +66,6 @@ function Tile({
         height: TILE_SIZE,
         backgroundColor: color,
         color: textColor,
-        ...(hasData ? {} : { opacity: 1 }),
       }}
     >
       <span className="map-preview__name">{row.name}</span>
@@ -77,8 +77,12 @@ function Tile({
 /**
  * Макет плиточной карты. Отрисовывает регионы по координатам x/y,
  * раскрашивает по colorBy через ступени легенды. Обновляется в реальном времени.
+ * Карта автоматически масштабируется под ширину контейнера (без горизонтального скролла).
  */
 export function MapPreview({ form, data }: Props) {
+  const outerRef = useRef<HTMLDivElement | null>(null);
+  const [scale, setScale] = useState(1);
+
   if (!data || data.rows.length === 0) {
     return <p className="muted">Нет данных для отображения карты.</p>;
   }
@@ -90,18 +94,44 @@ export function MapPreview({ form, data }: Props) {
     if (r.y !== null && r.y > maxY) maxY = r.y;
   }
 
-  const width = PAD_X * 2 + maxX * (TILE_SIZE + TILE_GAP) + TILE_SIZE;
-  const height = PAD_Y * 2 + maxY * (TILE_SIZE + TILE_GAP) + TILE_SIZE;
+  const naturalWidth = PAD_X * 2 + maxX * (TILE_SIZE + TILE_GAP) + TILE_SIZE;
+  const naturalHeight = PAD_Y * 2 + maxY * (TILE_SIZE + TILE_GAP) + TILE_SIZE;
+
+  // Подгоняем масштаб под доступную ширину контейнера.
+  useEffect(() => {
+    const el = outerRef.current;
+    if (!el) return;
+    const update = () => {
+      const available = el.clientWidth;
+      if (available > 0) setScale(Math.min(1, available / naturalWidth));
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [naturalWidth]);
 
   return (
-    <div className="map-preview">
+    <div className="map-preview" ref={outerRef}>
       <div
         className="map-preview__canvas"
-        style={{ width, height, position: "relative" }}
+        style={{
+          width: naturalWidth,
+          height: Math.ceil(naturalHeight * scale),
+          overflow: "hidden",
+        }}
       >
-        {data.rows.map((row) => (
-          <Tile key={row.fullName} row={row} form={form} />
-        ))}
+        <div
+          className="map-preview__scaled"
+          style={{
+            transform: `scale(${scale})`,
+            transformOrigin: "top left",
+          }}
+        >
+          {data.rows.map((row) => (
+            <Tile key={row.fullName} row={row} form={form} />
+          ))}
+        </div>
       </div>
     </div>
   );
