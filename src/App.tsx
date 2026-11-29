@@ -19,6 +19,9 @@ import type {
   UpdateBottom,
 } from "./settings";
 
+/** Интервал автообновления данных листа data из таблицы (мс). */
+const DATA_REFRESH_MS = 2000;
+
 const DEFAULT_FORM: MapSettingsForm = {
   header: { heading: "", subheading: "", smartSpaces: true },
   map: { sortBy: "value", colorBy: "value", colorPalete: "numeric" },
@@ -110,7 +113,7 @@ export function App() {
       }
     };
     refresh();
-    const timer = setInterval(refresh, 15000);
+    const timer = setInterval(refresh, DATA_REFRESH_MS);
     return () => {
       cancelled = true;
       clearInterval(timer);
