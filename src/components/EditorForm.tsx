@@ -4,6 +4,7 @@ import { LEGEND_STEPS_MIN, LEGEND_STEPS_MAX } from "../settings";
 import { applySmartSpaces } from "../russian";
 import { suggestThresholds } from "../palette";
 import { PaletteSection } from "./PaletteSection";
+import { MapPreview } from "./MapPreview";
 
 interface Props {
   form: MapSettingsForm;
@@ -116,6 +117,15 @@ function LegendSection({
           <> Диапазон данных «{form.map.colorBy}»: {stats.min} … {stats.max}, медиана {stats.median}.</>
         )}
       </p>
+
+      <div className="map-preview-block">
+        <h3>Предпросмотр карты</h3>
+        {data ? (
+          <MapPreview form={form} data={data} />
+        ) : (
+          <p className="muted">Подключите таблицу, чтобы увидеть макет карты.</p>
+        )}
+      </div>
       {stats && (
         <button
           type="button"

@@ -64,6 +64,29 @@ button.ghost { background: transparent; border-color: #ccd1d8; color: #555; }
 .wordforms { margin-top: 14px; }
 .wordform { border: 1px dashed #ccd1d8; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
 
+/* Предпросмотр карты */
+.map-preview-block { margin: 14px 0; padding: 14px; border: 1px dashed #ccd1d8; border-radius: 8px; background: #fafbfc; }
+.map-preview-block h3 { margin: 0 0 10px; font-size: 15px; }
+.map-preview { overflow-x: auto; }
+.map-preview__canvas { }
+.map-preview__tile {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 3px;
+  font-size: 11px;
+  line-height: 1.1;
+  text-align: center;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.map-preview__name { font-weight: 600; white-space: nowrap; }
+.map-preview__val { font-variant-numeric: tabular-nums; opacity: 0.9; }
+
 /* Диф */
 .diff { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 12px; }
 .diff th, .diff td { border: 1px solid #e3e6ea; padding: 6px 8px; text-align: left; vertical-align: top; word-break: break-word; }

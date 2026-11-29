@@ -1,0 +1,108 @@
+import type { MapSettingsForm, DataSheetData, DataRow, LegendStep } from "../settings";
+
+interface Props {
+  form: MapSettingsForm;
+  data: DataSheetData;
+}
+
+const TILE_SIZE = 40;
+const TILE_GAP = 3;
+const PAD_X = 60;
+const PAD_Y = 30;
+
+/**
+ * Цвет ступени легенды для значения.
+ * Ступени упорядочены по возрастанию colorValue (порог = минимум ступени).
+ * value меньше первого порога -> первая ступень; больше последнего -> последняя.
+ * null (нет данных) -> noDataColor.
+ */
+export function colorForValue(
+  value: number | null,
+  steps: LegendStep[],
+  noDataColor: string,
+): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) {
+    return `#${noDataColor}`;
+  }
+  const sorted = [...steps].sort((a, b) => a.colorValue - b.colorValue);
+  let color = sorted[0]?.color ?? noDataColor;
+  for (const s of sorted) {
+    if (value >= s.colorValue) color = s.color;
+    else break;
+  }
+  return `#${color}`;
+}
+
+function formatValue(v: number | null): string {
+  if (v === null || v === undefined || !Number.isFinite(v)) return "—";
+  return Number.isInteger(v) ? String(v) : v.toFixed(1);
+}
+
+function Tile({
+  row,
+  form,
+}: {
+  row: DataRow;
+  form: MapSettingsForm;
+}) {
+  const { colorBy } = form.map;
+  const value = row.values[colorBy] ?? null;
+  const hasData = value !== null && Number.isFinite(value);
+  const color = colorForValue(value, form.legend.steps, form.tileStyle.noDataColor);
+  const textColor = hasData ? `#${form.tileStyle.textColor}` : `#${form.tileStyle.noDataTextColor}`;
+  const tooltip = hasData
+    ? `${row.fullName}: ${formatValue(value)}`
+    : form.tileStyle.noDataTooltip;
+
+  return (
+    <div
+      className="map-preview__tile"
+      title={tooltip}
+      style={{
+        left: PAD_X + (row.x ?? 0) * (TILE_SIZE + TILE_GAP),
+        top: PAD_Y + (row.y ?? 0) * (TILE_SIZE + TILE_GAP),
+        width: TILE_SIZE,
+        height: TILE_SIZE,
+        backgroundColor: color,
+        color: textColor,
+        ...(hasData ? {} : { opacity: 1 }),
+      }}
+    >
+      <span className="map-preview__name">{row.name}</span>
+      <span className="map-preview__val">{formatValue(value)}</span>
+    </div>
+  );
+}
+
+/**
+ * Макет плиточной карты. Отрисовывает регионы по координатам x/y,
+ * раскрашивает по colorBy через ступени легенды. Обновляется в реальном времени.
+ */
+export function MapPreview({ form, data }: Props) {
+  if (!data || data.rows.length === 0) {
+    return <p className="muted">Нет данных для отображения карты.</p>;
+  }
+
+  let maxX = 0;
+  let maxY = 0;
+  for (const r of data.rows) {
+    if (r.x !== null && r.x > maxX) maxX = r.x;
+    if (r.y !== null && r.y > maxY) maxY = r.y;
+  }
+
+  const width = PAD_X * 2 + maxX * (TILE_SIZE + TILE_GAP) + TILE_SIZE;
+  const height = PAD_Y * 2 + maxY * (TILE_SIZE + TILE_GAP) + TILE_SIZE;
+
+  return (
+    <div className="map-preview">
+      <div
+        className="map-preview__canvas"
+        style={{ width, height, position: "relative" }}
+      >
+        {data.rows.map((row) => (
+          <Tile key={row.fullName} row={row} form={form} />
+        ))}
+      </div>
+    </div>
+  );
+}
