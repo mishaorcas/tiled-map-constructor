@@ -27,8 +27,21 @@ export function emptySettingsRow(): SettingsRow {
 }
 
 /** Нормализация HEX: убрать '#' и привести к нижнему регистру. */
+/**
+ * Нормализация HEX: убрать '#', привести к нижнему регистру.
+ * 3-значный hex (FFF, 999) раскрывается в 6-значный (ffffff, 999999),
+ * т.к. input[type=color] требует 6-значный формат.
+ */
 export function normalizeHex(hex: string): HexColor {
-  return hex.replace(/^#/, "").toLowerCase();
+  let h = hex.replace(/^#/, "").trim().toLowerCase();
+  // 3-значный hex -> 6-значный (дублирование): FFF -> ffffff, 999 -> 999999.
+  if (/^[0-9a-f]{3}$/.test(h)) {
+    h = h
+      .split("")
+      .map((c) => c + c)
+      .join("");
+  }
+  return h;
 }
 
 /** Обернуть в серый <font>, если ещё не обёрнут. */

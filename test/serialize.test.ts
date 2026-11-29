@@ -61,6 +61,14 @@ test("normalizeHex: убирает # и приводит к нижнему ре�
   assert.equal(normalizeHex("41B47E"), "41b47e");
 });
 
+test("normalizeHex: раскрывает 3-значный hex в 6-значный", () => {
+  assert.equal(normalizeHex("FFF"), "ffffff");
+  assert.equal(normalizeHex("#FFF"), "ffffff");
+  assert.equal(normalizeHex("999"), "999999");
+  assert.equal(normalizeHex("#999"), "999999");
+  assert.equal(normalizeHex("abc"), "aabbcc");
+});
+
 test("wrapGray/unwrapGray: круговое преобразование", () => {
   const wrapped = wrapGray("текст");
   assert.equal(wrapped, '<font color="#808080">текст</font>');
