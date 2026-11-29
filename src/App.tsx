@@ -22,6 +22,9 @@ import type {
 /** Интервал автообновления данных листа data из таблицы (мс). */
 const DATA_REFRESH_MS = 2000;
 
+/** Версия приложения (для отладки кеша на Pages). */
+const APP_VERSION = import.meta.env.VITE_APP_VERSION ?? "dev";
+
 const DEFAULT_FORM: MapSettingsForm = {
   header: { heading: "", subheading: "", smartSpaces: true },
   map: { sortBy: "value", colorBy: "value", colorPalete: "numeric" },
@@ -200,6 +203,7 @@ export function App() {
   return (
     <div className="app">
       <h1>Конструктор плиточной карты</h1>
+      <p className="muted app-version">Версия: {APP_VERSION}</p>
 
       <section className="card">
         <h2>Подключение таблицы</h2>

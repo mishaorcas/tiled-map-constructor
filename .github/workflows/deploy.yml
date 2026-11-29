@@ -33,6 +33,7 @@ jobs:
       - name: Build
         env:
           VITE_GOOGLE_CLIENT_ID: ${{ secrets.VITE_GOOGLE_CLIENT_ID }}
+          VITE_APP_VERSION: ${{ github.sha }}
         run: npm run build
 
       - name: Setup Pages

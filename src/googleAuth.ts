@@ -53,6 +53,7 @@ declare global {
   /** Типы переменных окружения Vite (см. .env.local). */
   interface ImportMetaEnv {
     readonly VITE_GOOGLE_CLIENT_ID?: string;
+    readonly VITE_APP_VERSION?: string;
   }
   interface ImportMeta {
     readonly env: ImportMetaEnv;
