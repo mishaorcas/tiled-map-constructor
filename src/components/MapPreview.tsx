@@ -115,6 +115,7 @@ export function MapPreview({ form, data }: Props) {
 
   // Подгоняем масштаб под доступную ширину контейнера.
   // Хуки всегда вызываются безусловно (требование React).
+  // ResizeObserver есть не во всех браузерах — есть fallback на resize-событие.
   useEffect(() => {
     const el = outerRef.current;
     if (!el) return;
@@ -123,9 +124,13 @@ export function MapPreview({ form, data }: Props) {
       if (available > 0) setScale(Math.min(1, available / naturalWidth));
     };
     update();
-    const ro = new ResizeObserver(update);
-    ro.observe(el);
-    return () => ro.disconnect();
+    if (typeof ResizeObserver !== "undefined") {
+      const ro = new ResizeObserver(update);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
   }, [naturalWidth]);
 
   if (!hasData || !data) {
