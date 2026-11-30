@@ -180,8 +180,23 @@ export function MapPreview({ form, data }: Props) {
       })()
     : null;
 
+  // Сортировка ступеней легенды по порогу для шкалы (по возрастанию).
+  const legendScale = [...form.legend.steps].sort(
+    (a, b) => a.colorValue - b.colorValue,
+  );
+
   return (
     <div className="map-preview" ref={outerRef}>
+      {/* Заголовок и подзаголовок карты */}
+      {form.header.heading && (
+        <div className="map-preview__header">
+          <h3 className="map-preview__title">{form.header.heading}</h3>
+          {form.header.subheading && (
+            <p className="map-preview__subtitle">{form.header.subheading}</p>
+          )}
+        </div>
+      )}
+
       <div
         className="map-preview__canvas"
         style={{
@@ -221,6 +236,22 @@ export function MapPreview({ form, data }: Props) {
             {hoverContent}
           </div>
         )}
+      </div>
+
+      {/* Цветовая шкала градации диапазона */}
+      <div className="map-preview__scale">
+        {legendScale.map((step) => (
+          <div
+            key={`${step.colorValue}-${step.color}`}
+            className="map-preview__scale-item"
+          >
+            <span
+              className="map-preview__scale-swatch"
+              style={{ backgroundColor: `#${step.color}` }}
+            />
+            <span className="map-preview__scale-label">{step.colorLegend}</span>
+          </div>
+        ))}
       </div>
     </div>
   );
