@@ -83,12 +83,18 @@ export async function readData(id: string): Promise<DataSheetData> {
   if (values.length === 0) return { columns: [], rows: [], statsByColumn: {} };
   const header = values[0];
 
+  // Игнорируем пустые имена колонок (лишние столбцы в конце листа data).
+  const columns = header.filter((c) => c && c.trim() !== "");
+
   const rows: DataRow[] = [];
   for (let r = 1; r < values.length; r++) {
     const row = values[r];
     const num = (i: number) => parseNumeric(row[i]);
     const valuesByCol: Record<string, number | null> = {};
-    header.forEach((col, ci) => { if (col) valuesByCol[col] = num(ci); });
+    columns.forEach((col) => {
+      const idx = header.indexOf(col);
+      if (idx >= 0) valuesByCol[col] = num(idx);
+    });
     rows.push({
       fullName: row[0] ?? "",
       name: row[1] ?? "",
@@ -99,11 +105,11 @@ export async function readData(id: string): Promise<DataSheetData> {
   }
 
   const statsByColumn: Record<string, DataColumnStats> = {};
-  header.forEach((col) => {
+  for (const col of columns) {
     const nums = rows
       .map((r) => r.values[col])
       .filter((v): v is number => typeof v === "number" && Number.isFinite(v));
-    if (nums.length === 0) return;
+    if (nums.length === 0) continue;
     const sorted = [...nums].sort((a, b) => a - b);
     const mid = Math.floor(sorted.length / 2);
     const median = sorted.length % 2
@@ -116,9 +122,9 @@ export async function readData(id: string): Promise<DataSheetData> {
       median,
       sortedValues: sorted,
     };
-  });
+  }
 
-  return { columns: header, rows, statsByColumn };
+  return { columns, rows, statsByColumn };
 }
 
 /** Прочитать update_bottoms: 2 группы (Тест/Прод) x 2 вкладки. */
