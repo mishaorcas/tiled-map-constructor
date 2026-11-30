@@ -10,6 +10,7 @@ import {
   unwrapGray,
   emptySettingsRow,
   defaultPalette,
+  parseNumeric,
 } from "../src/serialize.ts";
 import type { MapSettingsForm, SettingsSheet } from "../src/settings.ts";
 
@@ -67,6 +68,28 @@ test("normalizeHex: раскрывает 3-значный hex в 6-значны�
   assert.equal(normalizeHex("999"), "999999");
   assert.equal(normalizeHex("#999"), "999999");
   assert.equal(normalizeHex("abc"), "aabbcc");
+});
+
+test("parseNumeric: десятичная запятая и точка", () => {
+  assert.equal(parseNumeric("62,5"), 62.5);
+  assert.equal(parseNumeric("62.5"), 62.5);
+  assert.equal(parseNumeric("30"), 30);
+  assert.equal(parseNumeric("-15000"), -15000);
+});
+
+test("parseNumeric: пробелы тысяч и хвост-суффикс", () => {
+  assert.equal(parseNumeric("1 000"), 1000);
+  assert.equal(parseNumeric("1\u00a0000"), 1000);
+  assert.equal(parseNumeric("30%"), 30);
+  assert.equal(parseNumeric("54,5 тыс."), 54.5);
+});
+
+test("parseNumeric: пустое/не число -> null", () => {
+  assert.equal(parseNumeric(""), null);
+  assert.equal(parseNumeric("  "), null);
+  assert.equal(parseNumeric(null), null);
+  assert.equal(parseNumeric(undefined), null);
+  assert.equal(parseNumeric("abc"), null);
 });
 
 test("wrapGray/unwrapGray: круговое преобразование", () => {

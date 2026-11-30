@@ -97,7 +97,25 @@ export function App() {
       setBottoms(updateBottoms);
       setSaveMessage(null);
       const loaded = fromSettingsSheet(settings);
-      setForm({ ...loaded, tooltip: { ...loaded.tooltip, variables: dataSheet.columns } });
+      // Fallback: если colorBy/sortBy из настроек отсутствуют в данных,
+      // подставляем доступную числовую колонку, иначе карта не раскрасится.
+      const numCols = dataSheet.columns.filter((c) =>
+        c !== "" && dataSheet.statsByColumn[c] !== undefined
+      );
+      const pick = (wanted: string, fallback: string): string => {
+        if (numCols.includes(wanted)) return wanted;
+        if (numCols.includes(fallback)) return fallback;
+        return numCols[0] ?? wanted;
+      };
+      setForm({
+        ...loaded,
+        map: {
+          ...loaded.map,
+          colorBy: pick(loaded.map.colorBy, "value"),
+          sortBy: pick(loaded.map.sortBy, "value"),
+        },
+        tooltip: { ...loaded.tooltip, variables: dataSheet.columns },
+      });
       setSpreadsheetId(id);
     } catch (e) {
       // Ошибка подключения: сбрасываем устаревшие данные, чтобы не показывать чужой контент.

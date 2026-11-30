@@ -3,3 +3,5 @@ dist/
 .DS_Store
 .nessy/
 *.local
+# Пользовательские данные — дампы таблиц для анализа
+drive-download-*/

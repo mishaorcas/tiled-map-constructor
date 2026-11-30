@@ -44,6 +44,26 @@ export function normalizeHex(hex: string): HexColor {
   return h;
 }
 
+/**
+ * Надёжный парсинг числа из строки таблицы.
+ * Поддерживает и десятичную запятую ("62,5"), и точку ("62.5"),
+ * и пробелы-разделители тысяч ("1 000"). Возвращает null, если не число.
+ */
+export function parseNumeric(v: string | null | undefined): number | null {
+  if (v === null || v === undefined) return null;
+  let s = String(v).trim();
+  if (s === "") return null;
+  // Убрать неразрывные и обычные пробелы тысяч.
+  s = s.replace(/[\s\u00a0\u202f]/g, "");
+  // Привести десятичную запятую к точке.
+  s = s.replace(",", ".");
+  // Отбросить хвост-суффикс, если есть (напр. "30%" -> 30).
+  const m = s.match(/^[+-]?\d*\.?\d+/);
+  if (!m) return null;
+  const n = parseFloat(m[0]);
+  return Number.isFinite(n) ? n : null;
+}
+
 /** Обернуть в серый <font>, если ещё не обёрнут. */
 export function wrapGray(text: string): string {
   if (text.startsWith(GRAY_FONT_OPEN) && text.endsWith(GRAY_FONT_CLOSE)) {

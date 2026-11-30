@@ -15,7 +15,7 @@ import {
   UpdateBottom,
   UpdateResult,
 } from "./settings";
-import { emptySettingsRow } from "./serialize";
+import { emptySettingsRow, parseNumeric } from "./serialize";
 
 /** Достать spreadsheetId из URL. */
 export function extractSpreadsheetId(url: string): string | null {
@@ -86,12 +86,7 @@ export async function readData(id: string): Promise<DataSheetData> {
   const rows: DataRow[] = [];
   for (let r = 1; r < values.length; r++) {
     const row = values[r];
-    const num = (i: number) => {
-      const v = row[i];
-      if (v === undefined || v === "") return null;
-      const n = parseFloat(v);
-      return Number.isFinite(n) ? n : null;
-    };
+    const num = (i: number) => parseNumeric(row[i]);
     const valuesByCol: Record<string, number | null> = {};
     header.forEach((col, ci) => { if (col) valuesByCol[col] = num(ci); });
     rows.push({
