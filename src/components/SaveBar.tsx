@@ -9,6 +9,7 @@ interface Props {
   saving: boolean;
   saveMessage: string | null;
   clientIdConfigured: boolean;
+  connected: boolean;
   onSave: () => void;
   onUpdate: () => void;
   onSignOut: () => void;
@@ -22,6 +23,7 @@ export function SaveBar({
   saving,
   saveMessage,
   clientIdConfigured,
+  connected,
   onSave,
   onUpdate,
   onSignOut,
@@ -67,8 +69,14 @@ export function SaveBar({
           type="button"
           onClick={onSave}
           className="primary"
-          disabled={saving || !clientIdConfigured}
-          title={clientIdConfigured ? undefined : "Сохранение требует VITE_GOOGLE_CLIENT_ID"}
+          disabled={saving || !clientIdConfigured || !connected}
+          title={
+            !clientIdConfigured
+              ? "Сохранение требует VITE_GOOGLE_CLIENT_ID"
+              : !connected
+                ? "Сначала подключите таблицу"
+                : undefined
+          }
         >
           {saving ? "Сохранение…" : "Сохранить в таблицу"}
         </button>

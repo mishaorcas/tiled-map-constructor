@@ -160,7 +160,10 @@ export function App() {
   const formErrors = showErrors ? validateForm(form) : [];
 
   async function save() {
-    if (!spreadsheetId) return;
+    if (!spreadsheetId) {
+      setError("Сначала подключите таблицу по ссылке.");
+      return;
+    }
     const errs = validateForm(form);
     if (errs.length > 0) {
       setShowErrors(true);
@@ -255,26 +258,23 @@ export function App() {
         )}
       </section>
 
-      {spreadsheetId && (
-        <>
-          <EditorForm form={form} setForm={setForm} data={data} />
-          <SaveBar
-            diff={diff}
-            onSave={save}
-            onUpdate={updateMap}
-            errors={formErrors}
-            bottoms={bottoms}
-            authToken={authToken}
-            saving={saving}
-            saveMessage={saveMessage}
-            clientIdConfigured={Boolean(getClientId())}
-            onSignOut={() => {
-              signOut();
-              setAuthToken("");
-            }}
-          />
-        </>
-      )}
+      <EditorForm form={form} setForm={setForm} data={data} />
+      <SaveBar
+        diff={diff}
+        onSave={save}
+        onUpdate={updateMap}
+        errors={formErrors}
+        bottoms={bottoms}
+        authToken={authToken}
+        saving={saving}
+        saveMessage={saveMessage}
+        clientIdConfigured={Boolean(getClientId())}
+        connected={Boolean(spreadsheetId)}
+        onSignOut={() => {
+          signOut();
+          setAuthToken("");
+        }}
+      />
     </div>
   );
 }
