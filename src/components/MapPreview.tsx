@@ -142,24 +142,32 @@ function TooltipBubble({
   hover,
   title,
   info,
+  scale,
   naturalWidth,
   naturalHeight,
 }: {
   hover: TileHover;
   title: string;
   info: string;
+  scale: number;
   naturalWidth: number;
   naturalHeight: number;
 }) {
   // Позиционируем по стороне плитки:
   // слева карты -> тултип справа от курсора; справа -> слева.
   // сверху карты -> тултип ниже курсора; снизу -> выше.
+  // Все координаты переводим в масштабированные (× scale), иначе тултип
+  // на нижних/правых плитках выходит за границу canvas (overflow:hidden)
+  // и не отображается.
   const isLeftHalf = hover.left < naturalWidth / 2;
   const isTopHalf = hover.top < naturalHeight / 2;
 
+  const x = hover.x * scale;
+  const y = hover.y * scale;
+
   const style: React.CSSProperties = {
-    left: hover.x,
-    top: hover.y + (isTopHalf ? 14 : -14), // ниже/выше курсора
+    left: x,
+    top: y + (isTopHalf ? 14 : -14) * scale,
     transform: isLeftHalf
       ? "translate(12px, -50%)"            // слева карты -> справа от курсора
       : "translate(calc(-100% - 12px), -50%)", // справа -> слева от курсора
@@ -283,6 +291,7 @@ export function MapPreview({ form, data }: Props) {
             hover={hover}
             title={hoverTitle}
             info={hoverInfo}
+            scale={scale}
             naturalWidth={naturalWidth}
             naturalHeight={naturalHeight}
           />
