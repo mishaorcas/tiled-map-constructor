@@ -123,31 +123,31 @@ button.ghost { background: transparent; border-color: #ccd1d8; color: #555; }
   line-height: 1.4;
 }
 
-/* Цветовая шкала градации диапазона */
+/* Цветовая шкала градации диапазона — одна полоса на всю ширину карты */
 .map-preview__scale {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px 12px;
-  align-items: center;
   margin-top: 12px;
 }
-.map-preview__scale-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 12px;
-  color: #333;
-  line-height: 1;
+.map-preview__scale-seg {
+  flex: 1 1 0;
+  min-width: 0;
 }
-.map-preview__scale-swatch {
-  width: 14px;
+.map-preview__scale-bar {
   height: 14px;
-  border-radius: 3px;
   border: 1px solid rgba(0, 0, 0, 0.12);
-  flex-shrink: 0;
+  border-left: none;
+}
+.map-preview__scale-seg:first-child .map-preview__scale-bar {
+  border-left: 1px solid rgba(0, 0, 0, 0.12);
 }
 .map-preview__scale-label {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #333;
+  text-align: center;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Диф */

@@ -238,18 +238,22 @@ export function MapPreview({ form, data }: Props) {
         )}
       </div>
 
-      {/* Цветовая шкала градации диапазона */}
-      <div className="map-preview__scale">
+      {/* Цветовая шкала градации диапазона — одна полоса на всю ширину карты.
+          Каждый сегмент занимает равную долю, под ним подпись по центру. */}
+      <div
+        className="map-preview__scale"
+        style={{ width: Math.max(1, naturalWidth * scale) }}
+      >
         {legendScale.map((step) => (
           <div
             key={`${step.colorValue}-${step.color}`}
-            className="map-preview__scale-item"
+            className="map-preview__scale-seg"
           >
-            <span
-              className="map-preview__scale-swatch"
+            <div
+              className="map-preview__scale-bar"
               style={{ backgroundColor: `#${step.color}` }}
             />
-            <span className="map-preview__scale-label">{step.colorLegend}</span>
+            <div className="map-preview__scale-label">{step.colorLegend}</div>
           </div>
         ))}
       </div>
