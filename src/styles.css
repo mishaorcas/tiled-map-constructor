@@ -91,9 +91,9 @@ button.ghost { background: transparent; border-color: #ccd1d8; color: #555; }
   position: absolute;
   z-index: 10;
   padding: 6px 10px;
-  /* Прозрачный фон */
-  background: rgba(20, 22, 26, 0.35);
-  color: #fff;
+  /* Белый прозрачный фон, чёрный шрифт */
+  background: rgba(255, 255, 255, 0.75);
+  color: #000;
   border-radius: 6px;
   font-size: 12px;
   line-height: 1.5;
