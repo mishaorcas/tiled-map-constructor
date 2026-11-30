@@ -56,8 +56,12 @@ function formatValue(v: number | null): string {
 
 interface TileHover {
   row: DataRow;
+  /** Позиция курсора внутри карты (natural-координаты). */
   x: number;
   y: number;
+  /** Позиция плитки (natural-координаты), для выбора стороны тултипа. */
+  left: number;
+  top: number;
 }
 
 function Tile({
@@ -106,15 +110,65 @@ function Tile({
           row,
           x: left + (e.clientX - rect.left),
           y: top + (e.clientY - rect.top),
+          left,
+          top,
         });
       }}
       onMouseMove={handleMove}
       onMouseLeave={onLeave}
-      onFocus={() => onHover({ row, x: left + TILE_SIZE / 2, y: top + TILE_SIZE })}
+      onFocus={() =>
+        onHover({
+          row,
+          x: left + TILE_SIZE / 2,
+          y: top + TILE_SIZE,
+          left,
+          top,
+        })
+      }
       onBlur={onLeave}
       tabIndex={0}
     >
       <span className="map-preview__name">{row.name}</span>
+    </div>
+  );
+}
+
+/**
+ * Всплывающий тултип. Позиционируется в зависимости от того, где плитка:
+ * слева карты -> справа от курсора; справа -> слева; по центру -> под курсором.
+ * Ближе к курсору (отступ 6px).
+ */
+function TooltipBubble({
+  hover,
+  title,
+  info,
+  naturalWidth,
+  naturalHeight,
+}: {
+  hover: TileHover;
+  title: string;
+  info: string;
+  naturalWidth: number;
+  naturalHeight: number;
+}) {
+  // Позиционируем по стороне плитки:
+  // слева карты -> тултип справа от курсора; справа -> слева.
+  // сверху карты -> тултип ниже курсора; снизу -> выше.
+  const isLeftHalf = hover.left < naturalWidth / 2;
+  const isTopHalf = hover.top < naturalHeight / 2;
+
+  const style: React.CSSProperties = {
+    left: hover.x,
+    top: hover.y + (isTopHalf ? 14 : -14), // ниже/выше курсора
+    transform: isLeftHalf
+      ? "translate(12px, -50%)"            // слева карты -> справа от курсора
+      : "translate(calc(-100% - 12px), -50%)", // справа -> слева от курсора
+  };
+
+  return (
+    <div className="map-preview__tooltip" style={style}>
+      {title && <div className="map-preview__tooltip-title">{title}</div>}
+      <div className="map-preview__tooltip-info">{info}</div>
     </div>
   );
 }
@@ -168,17 +222,17 @@ export function MapPreview({ form, data }: Props) {
     return <p className="muted">Нет данных для отображения карты.</p>;
   }
 
-  // Содержимое тултипа: полное название + значение + единица измерения
-  // (или noDataTooltip при отсутствии данных).
-  const hoverContent = hover
+  // Содержимое тултипа: название региона — заголовком, информация — ниже.
+  const hoverTitle = hover?.row.fullName ?? "";
+  const hoverInfo = hover
     ? (() => {
         const v = hover.row.values[form.map.colorBy] ?? null;
         const hasData = v !== null && Number.isFinite(v);
         if (!hasData) return form.tileStyle.noDataTooltip;
         const unit = form.legend.unit ? ` ${form.legend.unit.trim()}` : "";
-        return `${hover.row.fullName}: ${formatValue(v)}${unit}`;
+        return `${formatValue(v)}${unit}`;
       })()
-    : null;
+    : "";
 
   // Сортировка ступеней легенды по порогу для шкалы (по возрастанию).
   const legendScale = [...form.legend.steps].sort(
@@ -224,17 +278,14 @@ export function MapPreview({ form, data }: Props) {
           ))}
         </div>
 
-        {hover && hoverContent && (
-          <div
-            className="map-preview__tooltip"
-            style={{
-              left: hover.x,
-              top: hover.y,
-              transform: "translate(-50%, 10px)",
-            }}
-          >
-            {hoverContent}
-          </div>
+        {hover && (
+          <TooltipBubble
+            hover={hover}
+            title={hoverTitle}
+            info={hoverInfo}
+            naturalWidth={naturalWidth}
+            naturalHeight={naturalHeight}
+          />
         )}
       </div>
 

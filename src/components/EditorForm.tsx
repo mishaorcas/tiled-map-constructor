@@ -120,7 +120,6 @@ function LegendSection({
       </p>
 
       <div className="map-preview-block">
-        <h3>Предпросмотр карты</h3>
         {data ? (
           <MapPreview form={form} data={data} />
         ) : (

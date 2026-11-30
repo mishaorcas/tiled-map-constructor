@@ -78,7 +78,7 @@ button.ghost { background: transparent; border-color: #ccd1d8; color: #555; }
   justify-content: center;
   gap: 2px;
   border: 1px solid rgba(0, 0, 0, 0.08);
-  border-radius: 3px;
+  border-radius: 0;
   font-size: 11px;
   line-height: 1.1;
   text-align: center;
@@ -105,6 +105,13 @@ button.ghost { background: transparent; border-color: #ccd1d8; color: #555; }
   max-width: 260px;
   /* Плавное движение за курсором */
   transition: left 0.08s ease-out, top 0.08s ease-out, opacity 0.15s ease;
+}
+.map-preview__tooltip-title {
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+.map-preview__tooltip-info {
+  font-weight: 400;
 }
 
 /* Заголовок и подзаголовок карты */
