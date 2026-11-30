@@ -168,14 +168,15 @@ export function MapPreview({ form, data }: Props) {
     return <p className="muted">Нет данных для отображения карты.</p>;
   }
 
-  // Содержимое тултипа: полное название + значение (или noDataTooltip).
+  // Содержимое тултипа: полное название + значение + единица измерения
+  // (или noDataTooltip при отсутствии данных).
   const hoverContent = hover
     ? (() => {
         const v = hover.row.values[form.map.colorBy] ?? null;
         const hasData = v !== null && Number.isFinite(v);
-        return hasData
-          ? `${hover.row.fullName}: ${formatValue(v)}`
-          : form.tileStyle.noDataTooltip;
+        if (!hasData) return form.tileStyle.noDataTooltip;
+        const unit = form.legend.unit ? ` ${form.legend.unit.trim()}` : "";
+        return `${hover.row.fullName}: ${formatValue(v)}${unit}`;
       })()
     : null;
 
