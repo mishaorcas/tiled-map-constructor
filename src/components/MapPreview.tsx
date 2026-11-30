@@ -54,34 +54,48 @@ function formatValue(v: number | null): string {
   }).format(v);
 }
 
+interface TileHover {
+  row: DataRow;
+  x: number;
+  y: number;
+}
+
 function Tile({
   row,
   form,
+  onHover,
+  onLeave,
 }: {
   row: DataRow;
   form: MapSettingsForm;
+  onHover: (h: TileHover) => void;
+  onLeave: () => void;
 }) {
   const { colorBy } = form.map;
   const value = row.values[colorBy] ?? null;
   const hasData = value !== null && Number.isFinite(value);
   const color = colorForValue(value, form.legend.steps, form.tileStyle.noDataColor, form.map.colorPalete);
   const textColor = hasData ? `#${form.tileStyle.textColor}` : `#${form.tileStyle.noDataTextColor}`;
-  const tooltip = hasData
-    ? `${row.fullName}: ${formatValue(value)}`
-    : form.tileStyle.noDataTooltip;
+
+  const left = PAD_X + (row.x ?? 0) * (TILE_SIZE + TILE_GAP);
+  const top = PAD_Y + (row.y ?? 0) * (TILE_SIZE + TILE_GAP);
 
   return (
     <div
       className="map-preview__tile"
-      title={tooltip}
       style={{
-        left: PAD_X + (row.x ?? 0) * (TILE_SIZE + TILE_GAP),
-        top: PAD_Y + (row.y ?? 0) * (TILE_SIZE + TILE_GAP),
+        left,
+        top,
         width: TILE_SIZE,
         height: TILE_SIZE,
         backgroundColor: color,
         color: textColor,
       }}
+      onMouseEnter={() => onHover({ row, x: left + TILE_SIZE / 2, y: top + TILE_SIZE })}
+      onMouseLeave={onLeave}
+      onFocus={() => onHover({ row, x: left + TILE_SIZE / 2, y: top + TILE_SIZE })}
+      onBlur={onLeave}
+      tabIndex={0}
     >
       <span className="map-preview__name">{row.name}</span>
       <span className="map-preview__val">{formatValue(value)}</span>
@@ -97,6 +111,7 @@ function Tile({
 export function MapPreview({ form, data }: Props) {
   const outerRef = useRef<HTMLDivElement | null>(null);
   const [scale, setScale] = useState(1);
+  const [hover, setHover] = useState<TileHover | null>(null);
 
   const hasData = !!data && data.rows.length > 0;
 
@@ -137,6 +152,17 @@ export function MapPreview({ form, data }: Props) {
     return <p className="muted">Нет данных для отображения карты.</p>;
   }
 
+  // Содержимое тултипа: полное название + значение (или noDataTooltip).
+  const hoverContent = hover
+    ? (() => {
+        const v = hover.row.values[form.map.colorBy] ?? null;
+        const hasData = v !== null && Number.isFinite(v);
+        return hasData
+          ? `${hover.row.fullName}: ${formatValue(v)}`
+          : form.tileStyle.noDataTooltip;
+      })()
+    : null;
+
   return (
     <div className="map-preview" ref={outerRef}>
       <div
@@ -155,9 +181,28 @@ export function MapPreview({ form, data }: Props) {
           }}
         >
           {data.rows.map((row) => (
-            <Tile key={row.fullName} row={row} form={form} />
+            <Tile
+              key={row.fullName}
+              row={row}
+              form={form}
+              onHover={(h) => setHover(h)}
+              onLeave={() => setHover(null)}
+            />
           ))}
         </div>
+
+        {hover && hoverContent && (
+          <div
+            className="map-preview__tooltip"
+            style={{
+              left: hover.x,
+              top: hover.y,
+              transform: "translate(-50%, 6px)",
+            }}
+          >
+            {hoverContent}
+          </div>
+        )}
       </div>
     </div>
   );

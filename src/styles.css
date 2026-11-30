@@ -87,6 +87,20 @@ button.ghost { background: transparent; border-color: #ccd1d8; color: #555; }
 }
 .map-preview__name { font-weight: 600; white-space: nowrap; }
 .map-preview__val { font-variant-numeric: tabular-nums; opacity: 0.9; }
+.map-preview__tooltip {
+  position: absolute;
+  z-index: 10;
+  padding: 6px 10px;
+  background: rgba(20, 22, 26, 0.95);
+  color: #fff;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  max-width: 260px;
+}
 
 /* Диф */
 .diff { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 12px; }
