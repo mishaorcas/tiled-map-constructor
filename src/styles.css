@@ -91,15 +91,20 @@ button.ghost { background: transparent; border-color: #ccd1d8; color: #555; }
   position: absolute;
   z-index: 10;
   padding: 6px 10px;
-  background: rgba(20, 22, 26, 0.95);
+  /* Прозрачный фон */
+  background: rgba(20, 22, 26, 0.35);
   color: #fff;
   border-radius: 6px;
   font-size: 12px;
-  line-height: 1.4;
-  white-space: nowrap;
+  line-height: 1.5;
+  /* Перенос по словам */
+  white-space: normal;
+  word-break: break-word;
   pointer-events: none;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
   max-width: 260px;
+  /* Плавное движение за курсором */
+  transition: left 0.08s ease-out, top 0.08s ease-out, opacity 0.15s ease;
 }
 
 /* Диф */

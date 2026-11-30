@@ -64,11 +64,13 @@ function Tile({
   row,
   form,
   onHover,
+  onMove,
   onLeave,
 }: {
   row: DataRow;
   form: MapSettingsForm;
   onHover: (h: TileHover) => void;
+  onMove: (x: number, y: number) => void;
   onLeave: () => void;
 }) {
   const { colorBy } = form.map;
@@ -79,6 +81,13 @@ function Tile({
 
   const left = PAD_X + (row.x ?? 0) * (TILE_SIZE + TILE_GAP);
   const top = PAD_Y + (row.y ?? 0) * (TILE_SIZE + TILE_GAP);
+
+  const handleMove = (e: React.MouseEvent) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = left + (e.clientX - rect.left);
+    const y = top + (e.clientY - rect.top);
+    onMove(x, y);
+  };
 
   return (
     <div
@@ -91,14 +100,21 @@ function Tile({
         backgroundColor: color,
         color: textColor,
       }}
-      onMouseEnter={() => onHover({ row, x: left + TILE_SIZE / 2, y: top + TILE_SIZE })}
+      onMouseEnter={(e) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        onHover({
+          row,
+          x: left + (e.clientX - rect.left),
+          y: top + (e.clientY - rect.top),
+        });
+      }}
+      onMouseMove={handleMove}
       onMouseLeave={onLeave}
       onFocus={() => onHover({ row, x: left + TILE_SIZE / 2, y: top + TILE_SIZE })}
       onBlur={onLeave}
       tabIndex={0}
     >
       <span className="map-preview__name">{row.name}</span>
-      <span className="map-preview__val">{formatValue(value)}</span>
     </div>
   );
 }
@@ -186,6 +202,7 @@ export function MapPreview({ form, data }: Props) {
               row={row}
               form={form}
               onHover={(h) => setHover(h)}
+              onMove={(x, y) => setHover((prev) => (prev ? { ...prev, x, y } : prev))}
               onLeave={() => setHover(null)}
             />
           ))}
@@ -197,7 +214,7 @@ export function MapPreview({ form, data }: Props) {
             style={{
               left: hover.x,
               top: hover.y,
-              transform: "translate(-50%, 6px)",
+              transform: "translate(-50%, 10px)",
             }}
           >
             {hoverContent}
