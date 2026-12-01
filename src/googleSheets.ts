@@ -28,6 +28,27 @@ export function gvizUrl(id: string, sheet: string): string {
   return `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(sheet)}`;
 }
 
+/**
+ * Получить название Google-таблицы без OAuth.
+ * Использует публичную HTML-страницу таблицы и достаёт <title>.
+ * Возвращает null, если название получить не удалось.
+ */
+export async function fetchSpreadsheetTitle(id: string): Promise<string | null> {
+  try {
+    const res = await fetch(`https://docs.google.com/spreadsheets/d/${id}/htmlview?gid=0`);
+    const html = await res.text();
+    const m = html.match(/<title>([^<]*)<\/title>/i);
+    if (!m) return null;
+    // Убираем суффикс " - Google Диск" / " - Google Sheets".
+    const title = m[1]
+      .replace(/\s*-\s*Google\s*(Диск|Sheets|Документы)$/i, "")
+      .trim();
+    return title || null;
+  } catch {
+    return null;
+  }
+}
+
 /** Получить сырой gviz-ответ в виде массива строк (string[][]). */
 export async function fetchSheetValues(id: string, sheet: string): Promise<string[][]> {
   const res = await fetch(gvizUrl(id, sheet));

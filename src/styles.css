@@ -67,6 +67,7 @@ button.ghost { background: transparent; border-color: #ccd1d8; color: #555; }
 /* Предпросмотр карты */
 .map-preview-block { margin: 14px 0; padding: 14px; border: 1px dashed #ccd1d8; border-radius: 8px; background: #fafbfc; }
 .map-preview-block h3 { margin: 0 0 10px; font-size: 15px; }
+.sheet-title { font-weight: 600; color: #1a1a1a; }
 .map-preview { width: 100%; }
 .map-preview__canvas { position: relative; overflow: hidden; }
 .map-preview__scaled { width: 100%; }

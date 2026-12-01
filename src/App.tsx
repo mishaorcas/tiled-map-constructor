@@ -5,6 +5,7 @@ import {
   readData,
   readUpdateBottoms,
   triggerUpdate,
+  fetchSpreadsheetTitle,
 } from "./googleSheets";
 import { fromSettingsSheet, toSettingsSheet } from "./serialize";
 import { buildDiff, validateForm } from "./diff";
@@ -66,6 +67,7 @@ const DEFAULT_FORM: MapSettingsForm = {
 export function App() {
   const [sheetUrl, setSheetUrl] = useState("");
   const [spreadsheetId, setSpreadsheetId] = useState<string | null>(null);
+  const [sheetTitle, setSheetTitle] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState<MapSettingsForm>(DEFAULT_FORM);
@@ -87,14 +89,16 @@ export function App() {
     }
     setLoading(true);
     try {
-      const [settings, dataSheet, updateBottoms] = await Promise.all([
+      const [settings, dataSheet, updateBottoms, title] = await Promise.all([
         readSettings(id),
         readData(id),
         readUpdateBottoms(id),
+        fetchSpreadsheetTitle(id),
       ]);
       setCurrentSheet(settings);
       setData(dataSheet);
       setBottoms(updateBottoms);
+      setSheetTitle(title);
       setSaveMessage(null);
       const loaded = fromSettingsSheet(settings);
       // Fallback: если colorBy/sortBy из настроек отсутствуют в данных,
@@ -122,6 +126,7 @@ export function App() {
       setCurrentSheet(null);
       setData(null);
       setBottoms([]);
+      setSheetTitle(null);
       setSpreadsheetId(null);
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -251,6 +256,7 @@ export function App() {
           {loading ? "Чтение…" : "Подключить"}
         </button>
         {error && <p className="error">{error}</p>}
+        {sheetTitle && <p className="muted sheet-title">Таблица: «{sheetTitle}»</p>}
         {data && (
           <p className="muted">
             Подключено: {data.rows.length} регионов · столбцы: {data.columns.join(", ")}
