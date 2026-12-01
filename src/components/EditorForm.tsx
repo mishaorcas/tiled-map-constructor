@@ -2,7 +2,7 @@ import type { Dispatch, SetStateAction } from "react";
 import type { MapSettingsForm, DataSheetData } from "../settings";
 import { LEGEND_STEPS_MIN, LEGEND_STEPS_MAX } from "../settings";
 import { applySmartSpaces } from "../russian";
-import { suggestThresholds, lightenColor } from "../palette";
+import { suggestThresholds, darkenColor } from "../palette";
 import { normalizeHex } from "../serialize";
 import { PaletteSection } from "./PaletteSection";
 import { MapPreview } from "./MapPreview";
@@ -205,10 +205,10 @@ function LegendSection({
         type="button"
         disabled={form.legend.steps.length >= LEGEND_STEPS_MAX}
         onClick={() => {
-          // Новая ступень — цвет на тон светлее самой светлой ступени,
-          // чтобы вставить её перед текущей палитрой (светлый -> тёмный).
-          const lightest = form.legend.steps.reduce((a, b) =>
-            a.colorValue < b.colorValue ? a : b,
+          // Новая ступень — цвет на тон темнее самой тёмной ступени,
+          // продолжая шкалу от светлого к тёмному.
+          const darkest = form.legend.steps.reduce((a, b) =>
+            a.colorValue > b.colorValue ? a : b,
             form.legend.steps[0],
           );
           setSteps([
@@ -216,7 +216,7 @@ function LegendSection({
             {
               colorValue: form.legend.steps[form.legend.steps.length - 1].colorValue + 1,
               colorLegend: "",
-              color: lightenColor(lightest.color),
+              color: darkenColor(darkest.color),
             },
           ]);
         }}

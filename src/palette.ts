@@ -39,6 +39,20 @@ export function lightenColor(hex: string, amount = 0.15): HexColor {
   }
 }
 
+/**
+ * Затемнить цвет на один «тон» относительно всей палитры.
+ * Возвращает HEX без '#'. Некорректный вход возвращает дефолтный тёмный цвет.
+ */
+export function darkenColor(hex: string, amount = 0.15): HexColor {
+  const h = normalizeHex(hex);
+  if (!/^[0-9a-f]{6}$/i.test(h)) return "123f2d";
+  try {
+    return normalizeHex(chroma(h).mix("#000000", clamp(amount, 0, 1)).hex());
+  } catch {
+    return "123f2d";
+  }
+}
+
 /** Валидный ли 6-значный hex (без #). */
 function isValidHex(h: string): boolean {
   return /^[0-9a-f]{6}$/i.test(h);
