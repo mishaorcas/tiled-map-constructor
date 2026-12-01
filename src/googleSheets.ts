@@ -89,10 +89,13 @@ export async function readSettings(id: string): Promise<SettingsSheet> {
   const wordFormRows: SettingsRow[] = [];
   for (let r = 1; r < values.length; r++) {
     const row = rowFrom(values[r]);
-    if (row.color !== "" || row.colorValue !== "" || row.colorLegend !== "") {
-      legendRows.push(row);
-    } else if (row.wordFormNumber !== "" || row.wordFormValue !== "") {
+    // Словоформы определяем в первую очередь: ступени легенды никогда не
+    // содержат wordFormNumber, а смешанная строка (цвет + словоформа) — это
+    // словоформа, иначе часть словоформ теряется при чтении.
+    if (row.wordFormNumber !== "" || row.wordFormValue !== "") {
       wordFormRows.push(row);
+    } else if (row.color !== "" || row.colorValue !== "" || row.colorLegend !== "") {
+      legendRows.push(row);
     }
   }
   return { header, legendRows, wordFormRows };
