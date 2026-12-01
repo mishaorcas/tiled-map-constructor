@@ -29,7 +29,7 @@ export const SUBHEADING_FONT_CLOSE = "</font>";
 
 /** Ограничения легенды. */
 export const LEGEND_STEPS_MIN = 4;
-export const LEGEND_STEPS_MAX = 6;
+export const LEGEND_STEPS_MAX = 10;
 export const LEGEND_STEPS_DEFAULT = 5;
 
 /** Тип палитры. */
