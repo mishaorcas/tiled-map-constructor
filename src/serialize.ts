@@ -240,13 +240,34 @@ export function defaultPalette(baseColor?: string): MapSettingsForm["palette"] {
   };
 }
 
+/** Экранировать HTML-спецсимволы (защита от XSS в аннотации). */
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/** Разрешать только безопасные URL-схемы (http/https/mailto). Иначе пусто. */
+function safeUrl(value: string): string {
+  const trimmed = value.trim();
+  if (/^(https?:|mailto:)/i.test(trimmed)) return trimmed;
+  return "";
+}
+
 /** Построить аннотацию по шаблону из реальной таблицы. */
 export function buildAnnotation(form: MapSettingsForm): string {
   const { sourceName, sourceUrl, showMissingRegionsNote } = form.annotation;
   const missingNote = showMissingRegionsNote
     ? "На графике могут быть отображены не все регионы из&#8209;за отсутствия данных. "
     : "";
-  const source = `Источник: <a href="${sourceUrl}" target="_blank" style="color: #1314c3; text-decoration:none">${sourceName}</a>`;
+  const name = escapeHtml(sourceName);
+  const url = safeUrl(sourceUrl);
+  const source = url
+    ? `Источник: <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" style="color: #1314c3; text-decoration:none">${name}</a>`
+    : `Источник: ${name}`;
   return `Наводите на регионы, чтобы получить больше информации. ${missingNote}${source}`;
 }
 

@@ -202,6 +202,25 @@ test("buildAnnotation: с фразой про регионы и без", () => {
   assert.ok(withoutNote.includes("Источник:"));
 });
 
+test("buildAnnotation: экранирует HTML и блокирует опасные схемы (XSS)", () => {
+  const f = {
+    ...sampleForm(),
+    annotation: {
+      sourceName: '<img src=x onerror=alert(1)>',
+      sourceUrl: 'javascript:alert(1)',
+      showMissingRegionsNote: false,
+    },
+  };
+  const out = buildAnnotation(f);
+  // Название не должно попасть как HTML-тег.
+  assert.ok(!out.includes("<img"));
+  assert.ok(out.includes("&lt;img"));
+  // Опасная схема javascript: не должна стать href.
+  assert.ok(!out.includes("href=\"javascript:"));
+  // Нет ссылки вовсе -> просто текст источника.
+  assert.ok(out.includes("Источник:"));
+});
+
 test("fromSettingsSheet: аннотация без ссылки даёт пустой URL", () => {
   const sheet = toSettingsSheet(sampleForm());
   sheet.header.annotation = "Наводите на регионы, чтобы получить больше информации.";
