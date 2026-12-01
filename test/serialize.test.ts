@@ -84,6 +84,13 @@ test("parseNumeric: пробелы тысяч и хвост-суффикс", () 
   assert.equal(parseNumeric("54,5 тыс."), 54.5);
 });
 
+test("parseNumeric: юникод-минус (U+2212) и минус", () => {
+  assert.equal(parseNumeric("−5"), -5);       // юникод-минус
+  assert.equal(parseNumeric("\u221215"), -15); // юникод-минус
+  assert.equal(parseNumeric("-5"), -5);
+  assert.equal(parseNumeric("−5,5"), -5.5);
+});
+
 test("parseNumeric: пустое/не число -> null", () => {
   assert.equal(parseNumeric(""), null);
   assert.equal(parseNumeric("  "), null);

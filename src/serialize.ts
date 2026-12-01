@@ -57,6 +57,8 @@ export function parseNumeric(v: string | null | undefined): number | null {
   s = s.replace(/[\s\u00a0\u202f]/g, "");
   // Привести десятичную запятую к точке.
   s = s.replace(",", ".");
+  // Юникод-минус (U+2212), часто вставляется редакторами/из Excel — к ASCII "-".
+  s = s.replace(/\u2212/g, "-");
   // Отбросить хвост-суффикс, если есть (напр. "30%" -> 30).
   const m = s.match(/^[+-]?\d*\.?\d+/);
   if (!m) return null;
