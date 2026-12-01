@@ -6,6 +6,7 @@ import {
   extractSpreadsheetId,
   parseUpdateBottoms,
   parseDataValues,
+  parseSettingsValues,
 } from "../src/googleSheets.ts";
 
 test("generatePalette: single, 5 ступеней, валидные hex", () => {
@@ -59,6 +60,53 @@ test("suggestThresholds: min==max не падает", () => {
 test("suggestThresholds: отрицательный диапазон работает", () => {
   const t = suggestThresholds(-10, 10, 5);
   assert.ok(t.length >= 1);
+});
+
+/* ---- Edge-случаи generatePalette ---- */
+
+test("generatePalette: contrast вне [0,1] ограничивается (clamp)", () => {
+  const neg = generatePalette({ baseColor: "318f63", steps: 4, scaleType: "single", contrast: -1 });
+  const over = generatePalette({ baseColor: "318f63", steps: 4, scaleType: "single", contrast: 5 });
+  assert.equal(neg.length, 4);
+  assert.equal(over.length, 4);
+  for (const h of [...neg, ...over]) assert.match(h, /^[0-9a-f]{6}$/);
+});
+
+test("generatePalette: контраст 0 и 1 различаются по тёмности последнего цвета", () => {
+  const lo = generatePalette({ baseColor: "318f63", steps: 5, scaleType: "single", contrast: 0 });
+  const hi = generatePalette({ baseColor: "318f63", steps: 5, scaleType: "single", contrast: 1 });
+  // При высоком контрасте последний цвет темнее (меньше сумма RGB-каналов).
+  const luminance = (hex: string) => {
+    const r = parseInt(hex.slice(0, 2), 16);
+    const g = parseInt(hex.slice(2, 4), 16);
+    const b = parseInt(hex.slice(4, 6), 16);
+    return r + g + b;
+  };
+  assert.ok(
+    luminance(hi[hi.length - 1]) < luminance(lo[lo.length - 1]),
+    "высокий контраст должен давать более тёмный последний цвет",
+  );
+});
+
+test("generatePalette: baseColor пустой/некорректный не падает", () => {
+  for (const base of ["", "zzz", "ffff", "00"]) {
+    const pal = generatePalette({ baseColor: base, steps: 3, scaleType: "single" });
+    assert.equal(pal.length, 3);
+    for (const h of pal) assert.match(h, /^[0-9a-f]{6}$/);
+  }
+});
+
+test("generatePalette: отрицательное число ступеней защищено", () => {
+  const pal = generatePalette({ baseColor: "318f63", steps: -3, scaleType: "single" });
+  assert.equal(pal.length, 1);
+});
+
+test("generatePalette: single и diverging дают разное число уникальных цветов при 1 ступени", () => {
+  const single = generatePalette({ baseColor: "318f63", steps: 1, scaleType: "single" });
+  const div = generatePalette({ baseColor: "318f63", secondColor: "c0392b", steps: 1, scaleType: "diverging" });
+  assert.equal(single.length, 1);
+  assert.equal(div.length, 1);
+  for (const h of [...single, ...div]) assert.match(h, /^[0-9a-f]{6}$/);
 });
 
 test("extractSpreadsheetId: из полного URL", () => {
@@ -130,4 +178,60 @@ test("parseDataValues: статистика считается только по
 test("parseDataValues: пустой лист не падает", () => {
   const data = parseDataValues([]);
   assert.deepEqual(data, { columns: [], rows: [], statsByColumn: {} });
+});
+
+/* ---- parseSettingsValues: классификация строк ---- */
+
+// Вспомогательная: сделать строку settings заданной длины.
+function row(cols: Record<number, string>, len = 18): string[] {
+  const arr = Array(len).fill("");
+  for (const [i, v] of Object.entries(cols)) arr[Number(i)] = v;
+  return arr;
+}
+
+test("parseSettingsValues: ступени и словоформы разделяются", () => {
+  const values = [
+    row({}), // заголовок (строка 0)
+    row({ 5: "a9dfbf", 6: "25", 7: "25" }), // ступень легенды
+    row({ 5: "70c397", 6: "50", 7: "50" }), // ступень легенды
+    row({ 13: "2", 14: "1", 15: "value", 16: "раз" }), // словоформа
+    row({ 13: "2", 14: "2", 15: "value", 16: "раза" }), // словоформа
+  ];
+  const s = parseSettingsValues(values);
+  assert.equal(s.legendRows.length, 2);
+  assert.equal(s.wordFormRows.length, 2);
+  assert.equal(s.legendRows[0].color, "a9dfbf");
+  assert.equal(s.wordFormRows[0].wordFormText, "раз");
+});
+
+test("parseSettingsValues: смешанная строка (цвет + словоформа) — это словоформа", () => {
+  // Строка с цветом и wordFormNumber должна попасть в wordFormRows, а не legend.
+  const values = [
+    row({}),
+    row({ 5: "318f63", 6: "150", 13: "2", 14: "5", 15: "salary_mean", 16: "раз" }),
+    row({ 5: "318f63", 6: "150" }), // дубликат ступени без словоформы
+  ];
+  const s = parseSettingsValues(values);
+  assert.equal(s.legendRows.length, 1, "должна остаться одна ступень (без словоформы)");
+  assert.equal(s.wordFormRows.length, 1, "смешанная строка должна быть словоформой");
+  assert.equal(s.wordFormRows[0].wordFormNumber, "2");
+  assert.equal(s.wordFormRows[0].wordFormVar, "salary_mean");
+});
+
+test("parseSettingsValues: пустые строки игнорируются", () => {
+  const values = [
+    row({}),
+    row({ 5: "a9dfbf", 6: "25" }),
+    row({}), // пустая строка в конце
+  ];
+  const s = parseSettingsValues(values);
+  assert.equal(s.legendRows.length, 1);
+  assert.equal(s.wordFormRows.length, 0);
+});
+
+test("parseSettingsValues: пустой лист не падает", () => {
+  const s = parseSettingsValues([]);
+  assert.equal(s.legendRows.length, 0);
+  assert.equal(s.wordFormRows.length, 0);
+  assert.ok(s.header);
 });

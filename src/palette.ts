@@ -25,13 +25,25 @@ function clamp(v: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, v));
 }
 
+/** Валидный ли 6-значный hex (без #). */
+function isValidHex(h: string): boolean {
+  return /^[0-9a-f]{6}$/i.test(h);
+}
+
 /**
  * Сгенерировать палитру. Возвращает массив HEX без '#'.
  * Сначала самый светлый, в конце самый тёмный.
+ * Некорректный baseColor/secondColor заменяется на дефолтный цвет, чтобы
+ * генерация никогда не бросала исключение.
  */
 export function generatePalette(opts: PaletteOptions): HexColor[] {
   const steps = Math.max(1, opts.steps);
   const contrast = clamp(opts.contrast ?? 0.5, 0, 1);
+  const base = isValidHex(normalizeHex(opts.baseColor)) ? normalizeHex(opts.baseColor) : "318f63";
+  const second = opts.secondColor && isValidHex(normalizeHex(opts.secondColor))
+    ? normalizeHex(opts.secondColor)
+    : "c0392b";
+  opts = { ...opts, baseColor: base, secondColor: second };
 
   let scale: chroma.Scale;
   if (opts.scaleType === "diverging" && opts.secondColor) {
@@ -46,17 +58,17 @@ export function generatePalette(opts: PaletteOptions): HexColor[] {
     scale = chroma.scale([light, normalizeHex(opts.baseColor), dark]).mode("lab");
   }
 
-  // Контраст управляет "глубиной" шкалы:
-  //  - low contrast (0) -> вырождается в светлые оттенки;
-  //  - high contrast (1) -> расширяет диапазон до тёмных.
-  // Реализуем через интерполяцию между сдвинутой и полной шкалой.
-  const startOffset = (1 - contrast) * 0.25; // при низком контрасте не заходим в тёмную часть
-  const endOffset = (1 - contrast) * 0.25;
-  const domain: [number, number] = [startOffset, 1 - endOffset];
-  scale = scale.domain(domain);
-
-  const palette = scale.colors(steps, null); // массив Color
-  return palette.map((c) => normalizeHex(c.hex()));
+  // Контраст управляет "глубиной" шкалы: при низком контрасте не заходим
+  // в тёмную часть (палитра светлее), при высоком доходим до самого тёмного.
+  // Явно выбираем позиции в [0, endPos] и вызываем scale(pos) для каждой,
+  // т.к. chroma-js scale.colors(n) генерирует по 0..1 независимо от domain.
+  const endPos = 0.15 + 0.85 * contrast;
+  const palette: string[] = [];
+  for (let i = 0; i < steps; i++) {
+    const t = steps === 1 ? 0.5 : i / (steps - 1);
+    palette.push(scale(t * endPos).hex());
+  }
+  return palette.map(normalizeHex);
 }
 
 /**

@@ -82,16 +82,29 @@ export async function fetchSheetValues(id: string, sheet: string): Promise<strin
 export async function readSettings(id: string): Promise<SettingsSheet> {
   const values = await fetchSheetValues(id, "settings");
   if (values.length === 0) throw new Error("Лист settings пуст.");
+  return parseSettingsValues(values);
+}
 
-  // Первая строка — заголовок, дальше легенда и словоформы.
+/**
+ * Разобрать сырые значения листа settings на header, legendRows и wordFormRows.
+ * Классификация строк:
+ *  - строка со словоформой (wordFormNumber/wordFormValue) -> wordFormRows;
+ *  - иначе, если есть цвет/порог/подпись -> legendRows;
+ *  - пустые строки игнорируются.
+ * Смешанная строка (цвет + словоформа) классифицируется как словоформа,
+ * потому что ступени легенды никогда не содержат wordFormNumber.
+ */
+export function parseSettingsValues(values: string[][]): {
+  header: SettingsRow;
+  legendRows: SettingsRow[];
+  wordFormRows: SettingsRow[];
+} {
+  if (values.length === 0) return { header: emptySettingsRow(), legendRows: [], wordFormRows: [] };
   const header = rowFrom(values[0]);
   const legendRows: SettingsRow[] = [];
   const wordFormRows: SettingsRow[] = [];
   for (let r = 1; r < values.length; r++) {
     const row = rowFrom(values[r]);
-    // Словоформы определяем в первую очередь: ступени легенды никогда не
-    // содержат wordFormNumber, а смешанная строка (цвет + словоформа) — это
-    // словоформа, иначе часть словоформ теряется при чтении.
     if (row.wordFormNumber !== "" || row.wordFormValue !== "") {
       wordFormRows.push(row);
     } else if (row.color !== "" || row.colorValue !== "" || row.colorLegend !== "") {
