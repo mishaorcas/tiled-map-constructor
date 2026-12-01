@@ -101,14 +101,17 @@ export function App() {
       setSheetTitle(title);
       setSaveMessage(null);
       const loaded = fromSettingsSheet(settings);
-      // Fallback: если colorBy/sortBy из настроек отсутствуют в данных,
-      // подставляем доступную числовую колонку, иначе карта не раскрасится.
+      // Колонки координат и названий не подходят для раскраски/сортировки —
+      // это служебные поля сетки карты. Приоритет — колонка value.
       const numCols = dataSheet.columns.filter((c) =>
-        c !== "" && dataSheet.statsByColumn[c] !== undefined
+        c !== "" && c !== "fullName" && c !== "name" && c !== "x" && c !== "y" &&
+        dataSheet.statsByColumn[c] !== undefined
       );
       const pick = (wanted: string, fallback: string): string => {
         if (numCols.includes(wanted)) return wanted;
         if (numCols.includes(fallback)) return fallback;
+        // Сначала пробуем явно "value", затем любую неслужебную числовую колонку.
+        if (numCols.includes("value")) return "value";
         return numCols[0] ?? wanted;
       };
       setForm({
