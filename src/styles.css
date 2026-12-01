@@ -98,7 +98,12 @@ button.ghost { background: transparent; border-color: #ccd1d8; color: #555; }
   overflow: hidden;
   box-sizing: border-box;
 }
-.map-preview__name { font-weight: 600; white-space: nowrap; }
+.map-preview__name {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  white-space: nowrap;
+  margin-top: 12px; /* опускаем название чуть ниже центра */
+}
 .map-preview__val { font-variant-numeric: tabular-nums; opacity: 0.9; }
 .map-preview__tooltip {
   position: absolute;
