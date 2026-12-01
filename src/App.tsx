@@ -141,17 +141,20 @@ export function App() {
   useEffect(() => {
     if (!spreadsheetId) return;
     let cancelled = false;
+    // Защита от гонки: применяем только самый свежий ответ, даже если
+    // медленный запрос вернулся позже быстрого.
+    let requestSeq = 0;
     const refresh = async () => {
+      const seq = ++requestSeq;
       try {
         const fresh = await readData(spreadsheetId);
-        if (!cancelled) {
-          setData(fresh);
-          // Синхронизируем доступные переменные тултипа с колонками данных.
-          setForm((prev) => ({
-            ...prev,
-            tooltip: { ...prev.tooltip, variables: fresh.columns },
-          }));
-        }
+        if (cancelled || seq !== requestSeq) return;
+        setData(fresh);
+        // Синхронизируем доступные переменные тултипа с колонками данных.
+        setForm((prev) => ({
+          ...prev,
+          tooltip: { ...prev.tooltip, variables: fresh.columns },
+        }));
       } catch {
         /* временная недоступность — пропускаем */
       }
