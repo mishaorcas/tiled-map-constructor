@@ -248,6 +248,19 @@ export function MapPreview({ form, data }: Props) {
     (a, b) => a.colorValue - b.colorValue,
   );
 
+  // Сортировка плиток по sortBy (как в реальном виджете Т—Ж):
+  // по убыванию значения, null/нет данных — в конец.
+  const sortedRows = [...data.rows].sort((a, b) => {
+    const va = a.values[form.map.sortBy] ?? null;
+    const vb = b.values[form.map.sortBy] ?? null;
+    const nullA = va === null || !Number.isFinite(va);
+    const nullB = vb === null || !Number.isFinite(vb);
+    if (nullA && nullB) return 0;
+    if (nullA) return 1;
+    if (nullB) return -1;
+    return vb! - va!;
+  });
+
   return (
     <div className="map-preview" ref={outerRef}>
       {/* Заголовок и подзаголовок карты */}
@@ -275,7 +288,7 @@ export function MapPreview({ form, data }: Props) {
             transformOrigin: "top left",
           }}
         >
-          {data.rows.map((row) => (
+          {sortedRows.map((row) => (
             <Tile
               key={row.fullName}
               row={row}
