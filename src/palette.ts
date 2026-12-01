@@ -25,6 +25,20 @@ function clamp(v: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, v));
 }
 
+/**
+ * Осветлить цвет на один «тон» относительно всей палитры.
+ * Возвращает HEX без '#'. Некорректный вход возвращает дефолтный светлый цвет.
+ */
+export function lightenColor(hex: string, amount = 0.15): HexColor {
+  const h = normalizeHex(hex);
+  if (!/^[0-9a-f]{6}$/i.test(h)) return "dff5e7";
+  try {
+    return normalizeHex(chroma(h).mix("#ffffff", clamp(amount, 0, 1)).hex());
+  } catch {
+    return "dff5e7";
+  }
+}
+
 /** Валидный ли 6-значный hex (без #). */
 function isValidHex(h: string): boolean {
   return /^[0-9a-f]{6}$/i.test(h);

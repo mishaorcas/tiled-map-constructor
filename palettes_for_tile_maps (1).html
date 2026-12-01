@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Цветовые схемы для плиточных карт</title>
+<style>
+:root{
+  --ink:#202a33; --muted:#64717b; --paper:#f4f2ed; --card:#fffefa;
+  --line:#e4e0d7; --accent:#315d68;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:64px max(24px,calc((100vw - 1180px)/2)) 42px;background:#1e3038;color:#f7f5ef}
+.eyebrow{text-transform:uppercase;letter-spacing:.16em;font-size:11px;color:#b9c9c8;font-weight:700}
+h1{font-size:clamp(32px,5vw,56px);line-height:1.04;max-width:820px;margin:14px 0}
+header p{max-width:720px;color:#d0d9d6;font-size:17px;margin:18px 0 0}
+main{max-width:1180px;margin:0 auto;padding:36px 24px 70px}
+.intro{display:grid;grid-template-columns:1.3fr .7fr;gap:24px;margin-bottom:30px}
+.note{background:#e8e5dc;border-radius:16px;padding:20px;color:#44515a}
+.note strong{display:block;margin-bottom:6px;color:#25333a}
+h2{font-size:24px;margin:0 0 8px}
+.section-lead{color:var(--muted);margin:0 0 24px}
+.palette-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.palette{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 5px 18px rgba(32,42,51,.035)}
+.topline{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+.index{font-size:12px;color:#879198;font-weight:700;letter-spacing:.1em}
+h3{font-size:20px;margin:3px 0 4px}
+.tag{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#53636b;background:#edf0ed;padding:5px 8px;border-radius:99px;white-space:nowrap}
+.desc{color:var(--muted);font-size:14px;margin:9px 0 15px;min-height:42px}
+.swatches{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
+.swatch{min-width:0}
+.color{height:68px;border-radius:8px 8px 4px 4px;border:1px solid rgba(0,0,0,.06)}
+.hex{font:11px/1.35 ui-monospace,SFMono-Regular,Consolas,monospace;color:#4f5c64;margin-top:6px;display:block;text-align:center}
+.role{font-size:10px;color:#8a9499;text-align:center;margin-top:2px}
+.meta{border-top:1px solid var(--line);margin-top:16px;padding-top:13px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.meta div{font-size:13px;color:var(--muted)}
+.meta b{display:block;color:#34434a;font-size:12px;margin-bottom:3px}
+.copy{margin-top:14px;border:1px solid #cbd4d1;background:transparent;color:#315d68;border-radius:9px;padding:8px 11px;font:600 12px inherit;cursor:pointer}
+.copy:hover{background:#edf3f0}
+.copy:focus-visible{outline:3px solid #8bb9b0;outline-offset:2px}
+.guidance{margin-top:34px;background:#fffefa;border:1px solid var(--line);border-radius:18px;padding:24px}
+.guidance-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:16px}
+.guidance p{font-size:14px;color:var(--muted);margin:5px 0 0}
+footer{color:#7b858a;font-size:12px;margin-top:24px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#20343b;color:white;padding:10px 16px;border-radius:99px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+@media(max-width:760px){.intro{grid-template-columns:1fr}.palette-grid{grid-template-columns:1fr}.guidance-grid{grid-template-columns:1fr}.desc{min-height:0}}
+@media print{body{background:white}header{padding:30px;background:#1e3038!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.palette{break-inside:avoid;box-shadow:none}.copy{display:none}main{padding-top:20px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="eyebrow">Визуальная система · Tile map palettes</div>
+  <h1>Цветовые схемы для плиточных карт</h1>
+  <p>Подборка из восьми самостоятельных палитр. Каждая рассчитана на конкретную задачу: от спокойной редакционной графики до контрастного отображения категорий и количественных показателей.</p>
+</header>
+<main>
+  <section class="intro">
+    <div>
+      <h2>Как пользоваться подборкой</h2>
+      <p class="section-lead">Цвета показаны как рабочие наборы для карты, а не просто красивые сочетания. В каждой схеме есть базовые тона, поддерживающие цвета и один-два акцента. HEX-код можно скопировать целиком.</p>
+    </div>
+    <aside class="note"><strong>Ключевой принцип</strong>Не назначайте каждой плитке случайный цвет. Если цвет кодирует данные, закрепите за ним устойчивое значение и добавьте легенду. Если данные не кодируются — используйте цветовые группы для композиции, а не для имитации статистики.</aside>
+  </section>
+
+  <h2>Восемь палитр по назначению</h2>
+  <p class="section-lead">Палитры расположены по типу визуальной задачи, а не по рейтингу.</p>
+  <section class="palette-grid" id="palettes">
+
+    <article class="palette">
+      <div class="topline"><div><div class="index">01 / EDITORIAL</div><h3>Редакционная классика</h3></div><span class="tag">Универсальная</span></div>
+      <p class="desc">Сдержанная, тёплая и выразительная. Для журнальных разворотов, общественных исследований и карт, которые должны выглядеть актуально долго.</p>
+      <div class="swatches">
+        <div class="swatch"><div class="color" style="background:#E7DDC8"></div><span class="hex">#E7DDC8</span><div class="role">бумага</div></div>
+        <div class="swatch"><div class="color" style="background:#B8C3B0"></div><span class="hex">#B8C3B0</span><div class="role">шалфей</div></div>
+        <div class="swatch"><div class="color" style="background:#78918A"></div><span class="hex">#78918A</span><div class="role">эвкалипт</div></div>
+        <div class="swatch"><div class="color" style="background:#C8795B"></div><span class="hex">#C8795B</span><div class="role">терракота</div></div>
+        <div class="swatch"><div class="color" style="background:#8D9EAF"></div><span class="hex">#8D9EAF</span><div class="role">сланец</div></div>
+        <div class="swatch"><div class="color" style="background:#344B59"></div><span class="hex">#344B59</span><div class="role">чернила</div></div>
+      </div>
+      <div class="meta"><div><b>Лучше всего</b>Редакционная и культурная инфографика</div><div><b>Характер</b>Тёплый, интеллектуальный, спокойный</div></div>
+      <button class="copy" data-colors="#E7DDC8, #B8C3B0, #78918A, #C8795B, #8D9EAF, #344B59">Копировать HEX-коды</button>
+    </article>
+
+    <article class="palette">
+      <div class="topline"><div><div class="index">02 / QUANTITATIVE</div><h3>Холодная шкала данных</h3></div><span class="tag">Количественные данные</span></div>
+      <p class="desc">Последовательный переход от светлого к насыщенному. Для одного показателя: интенсивности, доли, плотности или уровня.</p>
+      <div class="swatches">
+        <div class="swatch"><div class="color" style="background:#F1F6F8"></div><span class="hex">#F1F6F8</span><div class="role">1 · низко</div></div>
+        <div class="swatch"><div class="color" style="background:#D5E6ED"></div><span class="hex">#D5E6ED</span><div class="role">2</div></div>
+        <div class="swatch"><div class="color" style="background:#A9CCDA"></div><span class="hex">#A9CCDA</span><div class="role">3</div></div>
+        <div class="swatch"><div class="color" style="background:#6FA5BC"></div><span class="hex">#6FA5BC</span><div class="role">4</div></div>
+        <div class="swatch"><div class="color" style="background:#397D9B"></div><span class="hex">#397D9B</span><div class="role">5</div></div>
+        <div class="swatch"><div class="color" style="background:#174E6B"></div><span class="hex">#174E6B</span><div class="role">6 · высоко</div></div>
+      </div>
+      <div class="meta"><div><b>Лучше всего</b>Население, продажи, производство</div><div><b>Характер</b>Точный, аналитический, нейтральный</div></div>
+      <button class="copy" data-colors="#F1F6F8, #D5E6ED, #A9CCDA, #6FA5BC, #397D9B, #174E6B">Копировать HEX-коды</button>
+    </article>
+
+    <article class="palette">
+      <div class="topline"><div><div class="index">03 / DIVERGING</div><h3>Баланс и отклонение</h3></div><span class="tag">Два полюса</span></div>
+      <p class="desc">Две расходящиеся цветовые ветви с нейтральным центром. Для показателей выше/ниже нормы, прироста/снижения или плюса/минуса.</p>
+      <div class="swatches">
+        <div class="swatch"><div class="color" style="background:#9E4B43"></div><span class="hex">#9E4B43</span><div class="role">сильный минус</div></div>
+        <div class="swatch"><div class="color" style="background:#D58A78"></div><span class="hex">#D58A78</span><div class="role">минус</div></div>
+        <div class="swatch"><div class="color" style="background:#E9C9B9"></div><span class="hex">#E9C9B9</span><div class="role">слабый минус</div></div>
+        <div class="swatch"><div class="color" style="background:#F2EFE8"></div><span class="hex">#F2EFE8</span><div class="role">нейтрально</div></div>
+        <div class="swatch"><div class="color" style="background:#A9C9BC"></div><span class="hex">#A9C9BC</span><div class="role">плюс</div></div>
+        <div class="swatch"><div class="color" style="background:#347765"></div><span class="hex">#347765</span><div class="role">сильный плюс</div></div>
+      </div>
+      <div class="meta"><div><b>Лучше всего</b>Изменения, отклонения, сравнение с целью</div><div><b>Характер</b>Смысловой контраст без кислотных цветов</div></div>
+      <button class="copy" data-colors="#9E4B43, #D58A78, #E9C9B9, #F2EFE8, #A9C9BC, #347765">Копировать HEX-коды</button>
+    </article>
+
+    <article class="palette">
+      <div class="topline"><div><div class="index">04 / CATEGORICAL</div><h3>Различимые категории</h3></div><span class="tag">Номинальные данные</span></div>
+      <p class="desc">Набор разных по тону цветов без порядка «меньше — больше». Для отдельных групп, типов регионов или тематических классов.</p>
+      <div class="swatches">
+        <div class="swatch"><div class="color" style="background:#3E7892"></div><span class="hex">#3E7892</span><div class="role">синий</div></div>
+        <div class="swatch"><div class="color" style="background:#D17A55"></div><span class="hex">#D17A55</span><div class="role">коралл</div></div>
+        <div class="swatch"><div class="color" style="background:#7A9665"></div><span class="hex">#7A9665</span><div class="role">зелёный</div></div>
+        <div class="swatch"><div class="color" style="background:#9B82A8"></div><span class="hex">#9B82A8</span><div class="role">лиловый</div></div>
+        <div class="swatch"><div class="color" style="background:#C3A34F"></div><span class="hex">#C3A34F</span><div class="role">охра</div></div>
+        <div class="swatch"><div class="color" style="background:#5D9C94"></div><span class="hex">#5D9C94</span><div class="role">бирюза</div></div>
+      </div>
+      <div class="meta"><div><b>Лучше всего</b>Отрасли, типы территорий, группы</div><div><b>Характер</b>Разнообразный, сбалансированный</div></div>
+      <button class="copy" data-colors="#3E7892, #D17A55, #7A9665, #9B82A8, #C3A34F, #5D9C94">Копировать HEX-коды</button>
+    </article>
+
+    <article class="palette">
+      <div class="topline"><div><div class="index">05 / CLIMATE</div><h3>Климат и природа</h3></div><span class="tag">Экология</span></div>
+      <p class="desc">Органические зелёные, песочные и водные оттенки. Для природных ресурсов, землепользования, климата и устойчивого развития.</p>
+      <div class="swatches">
+        <div class="swatch"><div class="color" style="background:#E8DFC8"></div><span class="hex">#E8DFC8</span><div class="role">песок</div></div>
+        <div class="swatch"><div class="color" style="background:#C6B783"></div><span class="hex">#C6B783</span><div class="role">сухая трава</div></div>
+        <div class="swatch"><div class="color" style="background:#91A477"></div><span class="hex">#91A477</span><div class="role">листва</div></div>
+        <div class="swatch"><div class="color" style="background:#55765B"></div><span class="hex">#55765B</span><div class="role">лес</div></div>
+        <div class="swatch"><div class="color" style="background:#75A9A5"></div><span class="hex">#75A9A5</span><div class="role">вода</div></div>
+        <div class="swatch"><div class="color" style="background:#315D68"></div><span class="hex">#315D68</span><div class="role">глубина</div></div>
+      </div>
+      <div class="meta"><div><b>Лучше всего</b>Экология, климат, сельское хозяйство</div><div><b>Характер</b>Естественный, устойчивый, земной</div></div>
+      <button class="copy" data-colors="#E8DFC8, #C6B783, #91A477, #55765B, #75A9A5, #315D68">Копировать HEX-коды</button>
+    </article>
+
+    <article class="palette">
+      <div class="topline"><div><div class="index">06 / NIGHT MODE</div><h3>Ночная аналитика</h3></div><span class="tag">Тёмный фон</span></div>
+      <p class="desc">Глубокая основа и насыщенные, но не неоновые акценты. Для цифровых дашбордов, презентаций на экране и тёмных макетов.</p>
+      <div class="swatches">
+        <div class="swatch"><div class="color" style="background:#172832"></div><span class="hex">#172832</span><div class="role">фон</div></div>
+        <div class="swatch"><div class="color" style="background:#284653"></div><span class="hex">#284653</span><div class="role">сланец</div></div>
+        <div class="swatch"><div class="color" style="background:#3F817D"></div><span class="hex">#3F817D</span><div class="role">бирюза</div></div>
+        <div class="swatch"><div class="color" style="background:#D0A65A"></div><span class="hex">#D0A65A</span><div class="role">золото</div></div>
+        <div class="swatch"><div class="color" style="background:#D17C68"></div><span class="hex">#D17C68</span><div class="role">коралл</div></div>
+        <div class="swatch"><div class="color" style="background:#A69BC4"></div><span class="hex">#A69BC4</span><div class="role">лаванда</div></div>
+      </div>
+      <div class="meta"><div><b>Лучше всего</b>Дашборды и тёмные презентации</div><div><b>Характер</b>Технологичный, глубокий, премиальный</div></div>
+      <button class="copy" data-colors="#172832, #284653, #3F817D, #D0A65A, #D17C68, #A69BC4">Копировать HEX-коды</button>
+    </article>
+
+    <article class="palette">
+      <div class="topline"><div><div class="index">07 / PUBLIC INFORMATION</div><h3>Общественная информация</h3></div><span class="tag">Понятность</span></div>
+      <p class="desc">Чистые, ясные цвета с хорошей различимостью. Для образовательных материалов, общественных сервисов и широкой аудитории.</p>
+      <div class="swatches">
+        <div class="swatch"><div class="color" style="background:#245A83"></div><span class="hex">#245A83</span><div class="role">синий</div></div>
+        <div class="swatch"><div class="color" style="background:#E5A52E"></div><span class="hex">#E5A52E</span><div class="role">жёлтый</div></div>
+        <div class="swatch"><div class="color" style="background:#36866F"></div><span class="hex">#36866F</span><div class="role">зелёный</div></div>
+        <div class="swatch"><div class="color" style="background:#C65B4B"></div><span class="hex">#C65B4B</span><div class="role">красный</div></div>
+        <div class="swatch"><div class="color" style="background:#7765A5"></div><span class="hex">#7765A5</span><div class="role">фиолетовый</div></div>
+        <div class="swatch"><div class="color" style="background:#5F737D"></div><span class="hex">#5F737D</span><div class="role">серый</div></div>
+      </div>
+      <div class="meta"><div><b>Лучше всего</b>Образование, муниципальные и публичные данные</div><div><b>Характер</b>Ясный, открытый, функциональный</div></div>
+      <button class="copy" data-colors="#245A83, #E5A52E, #36866F, #C65B4B, #7765A5, #5F737D">Копировать HEX-коды</button>
+    </article>
+
+    <article class="palette">
+      <div class="topline"><div><div class="index">08 / LUXURY & CULTURE</div><h3>Культурная премиальность</h3></div><span class="tag">Акцентная</span></div>
+      <p class="desc">Чернильная база, драгоценные оттенки и приглушённое золото. Для культурных атласов, туризма, наследия и специальных публикаций.</p>
+      <div class="swatches">
+        <div class="swatch"><div class="color" style="background:#202B35"></div><span class="hex">#202B35</span><div class="role">чернила</div></div>
+        <div class="swatch"><div class="color" style="background:#315D5A"></div><span class="hex">#315D5A</span><div class="role">изумруд</div></div>
+        <div class="swatch"><div class="color" style="background:#8D5360"></div><span class="hex">#8D5360</span><div class="role">винный</div></div>
+        <div class="swatch"><div class="color" style="background:#B28A4D"></div><span class="hex">#B28A4D</span><div class="role">латунь</div></div>
+        <div class="swatch"><div class="color" style="background:#657B91"></div><span class="hex">#657B91</span><div class="role">сапфир</div></div>
+        <div class="swatch"><div class="color" style="background:#D8CBB4"></div><span class="hex">#D8CBB4</span><div class="role">пергамент</div></div>
+      </div>
+      <div class="meta"><div><b>Лучше всего</b>Культура, туризм, исторические атласы</div><div><b>Характер</b>Собранный, богатый, неброский</div></div>
+      <button class="copy" data-colors="#202B35, #315D5A, #8D5360, #B28A4D, #657B91, #D8CBB4">Копировать HEX-коды</button>
+    </article>
+  </section>
+
+  <section class="guidance">
+    <h2>Три правила, чтобы карта выглядела профессионально</h2>
+    <div class="guidance-grid">
+      <div><b>1. Разделяйте типы шкал</b><p>Последовательная палитра — для величины одного показателя. Расходящаяся — для значений по обе стороны от нормы. Категориальная — для разных классов без порядка.</p></div>
+      <div><b>2. Не полагайтесь только на цвет</b><p>Добавляйте подписи, числа, контуры или узоры. Проверяйте, различаются ли соседние плитки при дальтонизме и в оттенках серого.</p></div>
+      <div><b>3. Контролируйте контраст</b><p>Для текста внутри плиток выбирайте очень светлые или очень тёмные цвета. На средних оттенках белая и чёрная надписи могут читаться недостаточно хорошо.</p></div>
+    </div>
+  </section>
+  <footer>Палитры — авторские подборки для визуального проектирования, а не универсальные стандарты. Перед публикацией проверьте контраст текста и соответствие цветов смыслу данных.</footer>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite">HEX-коды скопированы</div>
+<script>
+document.querySelectorAll('.copy').forEach(button=>{
+  button.addEventListener('click', async ()=>{
+    const text=button.dataset.colors;
+    try{
+      await navigator.clipboard.writeText(text);
+      const toast=document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(()=>toast.classList.remove('show'),1500);
+    }catch(e){
+      button.textContent=text;
+    }
+  });
+});
+</script>
+</body>
+</html>

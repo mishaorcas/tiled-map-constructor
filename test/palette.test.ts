@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { generatePalette, suggestThresholds } from "../src/palette.ts";
+import { generatePalette, suggestThresholds, lightenColor } from "../src/palette.ts";
 import {
   extractSpreadsheetId,
   parseUpdateBottoms,
@@ -63,6 +63,20 @@ test("suggestThresholds: отрицательный диапазон работ�
 });
 
 /* ---- Edge-случаи generatePalette ---- */
+
+test("lightenColor: осветляет и возвращает валидный hex", () => {
+  const c = lightenColor("318f63");
+  assert.match(c, /^[0-9a-f]{6}$/);
+  // Осветлённый цвет светлее исходного (больше сумма каналов).
+  const lum = (h: string) =>
+    parseInt(h.slice(0, 2), 16) + parseInt(h.slice(2, 4), 16) + parseInt(h.slice(4, 6), 16);
+  assert.ok(lum(c) > lum("318f63"), "осветлённый цвет должен быть светлее исходного");
+});
+
+test("lightenColor: некорректный вход возвращает дефолтный цвет", () => {
+  assert.equal(lightenColor(""), "dff5e7");
+  assert.equal(lightenColor("zzz"), "dff5e7");
+});
 
 test("generatePalette: contrast вне [0,1] ограничивается (clamp)", () => {
   const neg = generatePalette({ baseColor: "318f63", steps: 4, scaleType: "single", contrast: -1 });
