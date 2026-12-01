@@ -2,7 +2,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { generatePalette, suggestThresholds } from "../src/palette.ts";
-import { extractSpreadsheetId, parseUpdateBottoms } from "../src/googleSheets.ts";
+import {
+  extractSpreadsheetId,
+  parseUpdateBottoms,
+  parseDataValues,
+} from "../src/googleSheets.ts";
 
 test("generatePalette: single, 5 ступеней, валидные hex", () => {
   const pal = generatePalette({ baseColor: "41b47e", steps: 5, scaleType: "single", contrast: 0.5 });
@@ -84,4 +88,46 @@ test("parseUpdateBottoms: фильтрует пустые и заголовок"
   assert.equal(res[1].url, "https://b.example/update");
   assert.equal(res[2].tab, "настройки");
   assert.equal(res[2].url, "https://a.example/settings");
+});
+
+/* ---- parseDataValues: фильтрация пустых колонок ---- */
+
+test("parseDataValues: отбрасывает пустые и пробельные имена колонок", () => {
+  const data = parseDataValues([
+    ["fullName", "name", "x", "y", "value", "salary_mean", "", "   "],
+    ["Республика Карелия", "Кар", "5", "2", "62,5", "40", "", ""],
+    ["Алтайский край", "Ал.к", "12", "5", "30", "55", "", ""],
+  ]);
+  assert.deepEqual(data.columns, ["fullName", "name", "x", "y", "value", "salary_mean"]);
+  assert.equal(data.rows.length, 2);
+});
+
+test("parseDataValues: значения мапятся по реальной колонке с десятичной запятой", () => {
+  const data = parseDataValues([
+    ["fullName", "name", "x", "y", "value", "salary_mean"],
+    ["Республика Карелия", "Кар", "5", "2", "62,5", "40"],
+  ]);
+  const row = data.rows[0];
+  assert.equal(row.values["value"], 62.5);
+  assert.equal(row.values["salary_mean"], 40);
+  assert.equal(row.x, 5);
+  assert.equal(row.y, 2);
+});
+
+test("parseDataValues: статистика считается только по непустым колонкам", () => {
+  const data = parseDataValues([
+    ["fullName", "name", "x", "y", "value", ""],
+    ["Республика Карелия", "Кар", "5", "2", "10", ""],
+    ["Алтайский край", "Ал.к", "12", "5", "30", ""],
+  ]);
+  assert.ok(data.statsByColumn["value"]);
+  assert.equal(data.statsByColumn["value"].min, 10);
+  assert.equal(data.statsByColumn["value"].max, 30);
+  // Пустая колонка не должна появляться в статистике.
+  assert.equal(Object.keys(data.statsByColumn).includes(""), false);
+});
+
+test("parseDataValues: пустой лист не падает", () => {
+  const data = parseDataValues([]);
+  assert.deepEqual(data, { columns: [], rows: [], statsByColumn: {} });
 });

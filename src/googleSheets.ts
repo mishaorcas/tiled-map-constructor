@@ -81,6 +81,16 @@ function rowFrom(values: string[]): SettingsRow {
 export async function readData(id: string): Promise<DataSheetData> {
   const values = await fetchSheetValues(id, "data");
   if (values.length === 0) return { columns: [], rows: [], statsByColumn: {} };
+  return parseDataValues(values);
+}
+
+/**
+ * Разобрать сырые значения листа data в DataSheetData.
+ * Отфильтровывает пустые/пробельные имена колонок (лишние столбцы в конце),
+ * маппит значения по позиции реальной колонки через indexOf.
+ */
+export function parseDataValues(values: string[][]): DataSheetData {
+  if (values.length === 0) return { columns: [], rows: [], statsByColumn: {} };
   const header = values[0];
 
   // Игнорируем пустые имена колонок (лишние столбцы в конце листа data).
