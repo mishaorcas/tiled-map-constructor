@@ -160,7 +160,8 @@ export function fromSettingsSheet(sheet: SettingsSheet): MapSettingsForm {
     colorPalete: (h.colorPalete as ColorPalete) || "numeric",
   };
 
-  const steps = sheet.legendRows
+  // Собираем ступени из строк легенды, отбрасывая пустые строки.
+  const rawSteps = sheet.legendRows
     .filter((r) => r.colorValue !== "" || r.color !== "")
     .map((r) => ({
       colorValue: parseFloat(r.colorValue),
@@ -168,16 +169,29 @@ export function fromSettingsSheet(sheet: SettingsSheet): MapSettingsForm {
       color: normalizeHex(r.color),
     }));
 
+  // Дедупликация: убираем повторные ступени с одинаковым порогом
+  // (в реальных таблицах встречаются дубликаты, например две строки "150").
+  const steps: typeof rawSteps = [];
+  for (const s of rawSteps) {
+    if (!steps.some((e) => e.colorValue === s.colorValue)) {
+      steps.push(s);
+    }
+  }
+
   // Единица измерения — из первой строки, отбрасываем порог в начале.
   // Напр. "0 тыс. руб." -> порог "0", единица "тыс. руб.".
+  // Снимаем единицу с подписей всех ступеней (идемпотентность roundtrip).
   const firstLegend = steps[0]?.colorLegend ?? "";
   let unit = "";
   if (steps.length > 0 && firstLegend !== "") {
     const m = firstLegend.match(/^(\S+)\s+(.+)$/);
     if (m && !/^[+-]?\d/.test(m[2])) {
       unit = m[2];
-      // Снять единицу с подписи первой ступени (идемпотентность roundtrip).
-      steps[0] = { ...steps[0], colorLegend: m[1] };
+      steps.forEach((s, i) => {
+        if (s.colorLegend.endsWith(unit)) {
+          steps[i] = { ...s, colorLegend: s.colorLegend.slice(0, -unit.length).trim() };
+        }
+      });
     }
   }
 
