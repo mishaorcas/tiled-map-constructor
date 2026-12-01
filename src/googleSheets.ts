@@ -61,12 +61,21 @@ export async function fetchSheetValues(id: string, sheet: string): Promise<strin
   const json = JSON.parse(raw.slice(jsonStart, jsonEnd));
   if (json.status !== "ok") throw new Error(`Ошибка чтения листа "${sheet}": ${json.errors?.message ?? ""}`);
   const cols = json.table.cols.map((c: { label?: string }) => c.label ?? "");
-  return json.table.rows.map((r: { c: Array<{ v?: unknown } | null> }) =>
+  const rows = json.table.rows.map((r: { c: Array<{ v?: unknown } | null> }) =>
     cols.map((_: string, i: number) => {
       const cell = r.c[i];
       return cell && cell.v !== undefined && cell.v !== null ? String(cell.v) : "";
     }),
   );
+  // Для листов с именованными колонками (например data) заголовок приходит в
+  // cols.labels, а rows содержат только данные. Чтобы parseDataValues видел
+  // заголовок первой строкой, подставляем метки колонок в начало.
+  // Для листов без меток (settings, update_bottoms) первой строкой уже идёт
+  // сам заголовок, поэтому ничего не добавляем.
+  if (cols.some((c: string) => c.trim() !== "")) {
+    return [cols, ...rows];
+  }
+  return rows;
 }
 
 /** Прочитать и распарсить лист settings в SettingsSheet. */
