@@ -200,3 +200,21 @@ button.ghost { background: transparent; border-color: #ccd1d8; color: #555; }
 .color-field span { font-family: ui-monospace, monospace; }
 .palette-preview { display: flex; gap: 4px; margin-top: 12px; flex-wrap: wrap; }
 .swatch { width: 40px; height: 28px; border-radius: 5px; border: 1px solid rgba(0,0,0,0.1); }
+
+/* Готовые палитры (пресеты) */
+.preset-preview { display: flex; flex-direction: column; gap: 5px; margin: 10px 0 14px; }
+.preset-row {
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid #e3e6ea;
+  border-radius: 6px;
+  background: #fafbfc;
+  cursor: default;
+}
+.preset-chip {
+  flex: 1;
+  height: 16px;
+  border-radius: 3px;
+  border: 1px solid rgba(0,0,0,0.06);
+}

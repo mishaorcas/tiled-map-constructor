@@ -1,6 +1,7 @@
 import type { Dispatch, SetStateAction } from "react";
 import type { MapSettingsForm, ScaleType } from "../settings";
 import { generatePalette } from "../palette";
+import { PALETTE_PRESETS, applyPalettePreset } from "../palettes";
 
 interface Props {
   form: MapSettingsForm;
@@ -8,8 +9,8 @@ interface Props {
 }
 
 /**
- * Секция «Цвета»: базовый цвет, тип шкалы, контраст и кнопка
- * генерации палитры для всех ступеней легенды.
+ * Секция «Цвета»: готовые палитры, базовый цвет, тип шкалы, контраст.
+ * Применение палитры к цветам ступеней легенды — автоматическое.
  */
 export function PaletteSection({ form, setForm }: Props) {
   const steps = form.legend.steps.length || 1;
@@ -40,9 +41,53 @@ export function PaletteSection({ form, setForm }: Props) {
     });
   }
 
+  /**
+   * Применить выбранную готовую палитру к цветам ступеней легенды.
+   */
+  function applyPreset(id: string) {
+    const preset = PALETTE_PRESETS.find((p) => p.id === id);
+    if (!preset) return;
+    const colors = applyPalettePreset(preset, steps);
+    setForm((prev) => {
+      const next = [...prev.legend.steps];
+      colors.forEach((hex, i) => {
+        if (next[i]) next[i] = { ...next[i], color: hex };
+      });
+      return { ...prev, legend: { ...prev.legend, steps: next } };
+    });
+  }
+
   return (
     <section className="card">
       <h2>Цвета (автогенерация)</h2>
+
+      <label>
+        Готовая палитра
+        <select
+          value=""
+          onChange={(e) => {
+            if (e.target.value) applyPreset(e.target.value);
+          }}
+        >
+          <option value="">— выберите палитру —</option>
+          {PALETTE_PRESETS.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.index} · {p.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p className="muted">Выбор готовой палитры перекрашивает ступени легенды (до 6 цветов).</p>
+
+      <div className="preset-preview">
+        {PALETTE_PRESETS.map((p) => (
+          <div key={p.id} className="preset-row" title={`${p.name} — ${p.description}`}>
+            {p.colors.map((c) => (
+              <span key={c} className="preset-chip" style={{ background: `#${c}` }} />
+            ))}
+          </div>
+        ))}
+      </div>
 
       <div className="row">
         <label>
