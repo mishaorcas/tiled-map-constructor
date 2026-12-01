@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { MapSettingsForm, DataSheetData, DataRow, LegendStep } from "../settings";
+import { buildAnnotation } from "../serialize";
 
 interface Props {
   form: MapSettingsForm;
@@ -317,6 +318,12 @@ export function MapPreview({ form, data }: Props) {
           </div>
         ))}
       </div>
+
+      {/* Аннотация (подпись под картой) */}
+      <div
+        className="map-preview__annotation"
+        dangerouslySetInnerHTML={{ __html: buildAnnotation(form) }}
+      />
     </div>
   );
 }

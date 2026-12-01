@@ -131,6 +131,18 @@ button.ghost { background: transparent; border-color: #ccd1d8; color: #555; }
   line-height: 1.4;
 }
 
+/* Аннотация под картой */
+.map-preview__annotation {
+  margin-top: 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #666;
+}
+.map-preview__annotation a {
+  color: #1314c3;
+  text-decoration: none;
+}
+
 /* Цветовая шкала градации диапазона — одна полоса на всю ширину карты */
 .map-preview__scale {
   display: flex;
