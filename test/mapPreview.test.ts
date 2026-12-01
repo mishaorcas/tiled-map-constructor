@@ -27,3 +27,29 @@ test("colorForValue: categorical — ближайший/равный порог"
   assert.equal(colorForValue(50, steps, "EEEEEE", "categorical"), "#70c397");
   assert.equal(colorForValue(51, steps, "EEEEEE", "categorical"), "#70c397");
 });
+
+test("colorForValue: пустые ступени -> noDataColor", () => {
+  assert.equal(colorForValue(10, [], "EEEEEE"), "#EEEEEE");
+  assert.equal(colorForValue(null, [], "EEEEEE"), "#EEEEEE");
+});
+
+test("colorForValue: отрицательное значение ниже первого порога", () => {
+  // Пороги начинаются с 0; -5 не попадает ни в одну ступень -> первая ступень.
+  assert.equal(colorForValue(-5, steps, "EEEEEE"), "#dff5e7");
+});
+
+test("colorForValue: точная граница порога принадлежит следующей ступени", () => {
+  // value == 100 -> ступень с порогом 100 (3fa875), а не 50.
+  assert.equal(colorForValue(100, steps, "EEEEEE"), "#3fa875");
+  assert.equal(colorForValue(25, steps, "EEEEEE"), "#a9dfbf");
+});
+
+test("colorForValue: не-конечное число -> noDataColor", () => {
+  assert.equal(colorForValue(NaN, steps, "EEEEEE"), "#EEEEEE");
+  assert.equal(colorForValue(Infinity, steps, "EEEEEE"), "#EEEEEE");
+});
+
+test("colorForValue: ступени вперемешку сортируются по порогу", () => {
+  const shuffled = [steps[4], steps[0], steps[2], steps[1], steps[3]];
+  assert.equal(colorForValue(30, shuffled, "EEEEEE"), "#a9dfbf");
+});
