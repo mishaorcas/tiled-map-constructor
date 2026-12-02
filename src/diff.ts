@@ -5,48 +5,59 @@
 import {
   SettingsSheet,
   SettingsColumn,
-  SettingsRow,
+  SETTINGS_COLUMNS,
   CellDiff,
   SaveDiff,
   LEGEND_STEPS_MIN,
   LEGEND_STEPS_MAX,
 } from "./settings";
-import { toSettingsSheet, emptySettingsRow } from "./serialize";
+import { toSettingsSheet } from "./serialize";
+import { buildGrid } from "./googleSheetsWrite";
 import type { MapSettingsForm } from "./settings";
 
 /**
  * Сравнить текущий лист settings с собранным из формы.
  * Возвращает диф изменившихся и неизменных ячеек.
+ *
+ * Сравнение идёт на уровне физических ячеек (через buildGrid), так же,
+ * как реальная запись в таблицу. Это даёт точный диф для обеих раскладок
+ * (new/old) и не показывает ложных изменений, которые возникали при
+ * сравнении абстрактных моделей.
  */
 export function buildDiff(current: SettingsSheet, form: MapSettingsForm): SaveDiff {
   const next = toSettingsSheet(form);
+  next.layout = current.layout ?? "new";
 
-  // Выстроить "строки" (головная + легенда + словоформы) в одну последовательность.
-  const currentRows: SettingsRow[] = [current.header, ...current.legendRows, ...current.wordFormRows];
-  const nextRows: SettingsRow[] = [next.header, ...next.legendRows, ...next.wordFormRows];
-
-  const maxLen = Math.max(currentRows.length, nextRows.length);
-  const columns: SettingsColumn[] = [
-    "heading", "subheading", "sortBy", "colorBy", "colorPalete",
-    "color", "colorValue", "colorLegend", "textColor", "noDataColor",
-    "noDataTextColor", "noDataTooltip", "tooltip", "wordFormNumber",
-    "wordFormValue", "wordFormVar", "wordFormText", "annotation",
-  ];
+  const curGrid = buildGrid(current);
+  const nextGrid = buildGrid(next);
 
   const changed: CellDiff[] = [];
   const unchanged: CellDiff[] = [];
-  for (let r = 0; r < maxLen; r++) {
-    const cur = currentRows[r] ?? emptySettingsRow();
-    const nxt = nextRows[r] ?? emptySettingsRow();
-    for (const col of columns) {
-      const before = cur[col] ?? "";
-      const after = nxt[col] ?? "";
-      const cell: CellDiff = { column: col, row: r, before, after, changed: before !== after };
+  const maxRows = Math.max(curGrid.length, nextGrid.length);
+  for (let r = 0; r < maxRows; r++) {
+    const curRow = curGrid[r] ?? [];
+    const nextRow = nextGrid[r] ?? [];
+    const cols = Math.max(curRow.length, nextRow.length);
+    for (let c = 0; c < cols; c++) {
+      const before = curRow[c] ?? "";
+      const after = nextRow[c] ?? "";
+      const cell: CellDiff = {
+        column: colName(c),
+        row: r,
+        before,
+        after,
+        changed: before !== after,
+      };
       if (cell.changed) changed.push(cell);
       else unchanged.push(cell);
     }
   }
   return { changed, unchanged };
+}
+
+/** Имя колонки по индексу (0-based). */
+function colName(c: number): SettingsColumn {
+  return SETTINGS_COLUMNS[c] ?? (("COL" + c) as SettingsColumn);
 }
 
 export interface ValidationError {

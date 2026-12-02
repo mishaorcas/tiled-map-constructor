@@ -121,7 +121,11 @@ export function toSettingsSheet(form: MapSettingsForm): SettingsSheet {
   header.noDataTextColor = formatHexForSheet(form.tileStyle.noDataTextColor);
   header.noDataTooltip = form.tileStyle.noDataTooltip;
   header.tooltip = wrapGray(form.tooltip.template);
-  header.annotation = buildAnnotation(form);
+  // Если аннотация не редактировалась пользователем (сохранён исходный текст),
+  // пишем её без изменений — иначе пересобираем из полей формы.
+  header.annotation = form.annotation.raw !== undefined
+    ? form.annotation.raw
+    : buildAnnotation(form);
 
   // Легенда: по строке на ступень.
   const legendRows: SettingsRow[] = form.legend.steps.map((step, i) => {
@@ -303,5 +307,8 @@ function parseAnnotation(raw: string): MapSettingsForm["annotation"] {
     sourceName: linkMatch?.[2] ?? "",
     sourceUrl: linkMatch?.[1] ?? "",
     showMissingRegionsNote: hasMissing,
+    // Сохраняем исходный текст: он используется при сохранении, пока поля
+    // аннотации не изменены, чтобы не потерять несколько источников и пр.
+    raw,
   };
 }

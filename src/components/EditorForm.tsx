@@ -412,22 +412,30 @@ function AnnotationSection({
   form: MapSettingsForm;
   setAnnotation: (p: Partial<MapSettingsForm["annotation"]>) => void;
 }) {
+  /**
+   * Изменить поле аннотации. Любое редактирование сбрасывает сохранённый
+   * исходный текст (raw), после чего аннотация пересобирается из полей.
+   */
+  function setAnnotationField(patch: Partial<MapSettingsForm["annotation"]>) {
+    setAnnotation({ ...patch, raw: undefined });
+  }
+
   return (
     <section className="card">
       <h2>Аннотация (подпись под картой)</h2>
       <label>
         Название источника
-        <input value={form.annotation.sourceName} onChange={(e) => setAnnotation({ sourceName: e.target.value })} />
+        <input value={form.annotation.sourceName} onChange={(e) => setAnnotationField({ sourceName: e.target.value })} />
       </label>
       <label>
         Ссылка на источник
-        <input value={form.annotation.sourceUrl} onChange={(e) => setAnnotation({ sourceUrl: e.target.value })} />
+        <input value={form.annotation.sourceUrl} onChange={(e) => setAnnotationField({ sourceUrl: e.target.value })} />
       </label>
       <label className="checkbox">
         <input
           type="checkbox"
           checked={form.annotation.showMissingRegionsNote}
-          onChange={(e) => setAnnotation({ showMissingRegionsNote: e.target.checked })}
+          onChange={(e) => setAnnotationField({ showMissingRegionsNote: e.target.checked })}
         />
         Показывать фразу про отсутствующие регионы
       </label>

@@ -237,6 +237,31 @@ test("fromSettingsSheet: аннотация без ссылки даёт пус�
   assert.equal(form.annotation.sourceUrl, "");
 });
 
+test("fromSettingsSheet: сохраняет исходный текст аннотации (raw)", () => {
+  const raw =
+    'Наводите на регионы. Источники: <a href="https://a.ru" target="_blank">A</a>, <a href="https://b.ru" target="_blank">B</a>, расчеты автора';
+  const sheet = toSettingsSheet(sampleForm());
+  sheet.header.annotation = raw;
+  const form = fromSettingsSheet(sheet);
+  // Сохранённый исходный текст не теряется (несколько источников и свободный текст).
+  assert.equal(form.annotation.raw, raw);
+  // roundtrip без редактирования аннотации пишет тот же текст.
+  const back = toSettingsSheet(form);
+  assert.equal(back.header.annotation, raw);
+});
+
+test("toSettingsSheet: аннотация пересобирается после редактирования полей", () => {
+  const sheet = toSettingsSheet(sampleForm());
+  sheet.header.annotation = "Старый текст с двумя источниками";
+  const form = fromSettingsSheet(sheet);
+  // Пользователь отредактировал название источника -> raw сброшен.
+  form.annotation.raw = undefined;
+  form.annotation.sourceName = "Новый источник";
+  const back = toSettingsSheet(form);
+  assert.ok(back.header.annotation.includes("Новый источник"));
+  assert.ok(!back.header.annotation.includes("Старый текст"));
+});
+
 test("defaultPalette: возвращает значения по умолчанию", () => {
   const p = defaultPalette();
   assert.equal(p.scaleType, "single");
