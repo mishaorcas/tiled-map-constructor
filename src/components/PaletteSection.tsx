@@ -79,16 +79,6 @@ export function PaletteSection({ form, setForm }: Props) {
       </label>
       <p className="muted">Выбор готовой палитры перекрашивает ступени легенды (до 6 цветов).</p>
 
-      <div className="preset-preview">
-        {PALETTE_PRESETS.map((p) => (
-          <div key={p.id} className="preset-row" title={`${p.name} — ${p.description}`}>
-            {p.colors.map((c) => (
-              <span key={c} className="preset-chip" style={{ background: `#${c}` }} />
-            ))}
-          </div>
-        ))}
-      </div>
-
       <div className="row">
         <label>
           Базовый цвет
