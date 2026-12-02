@@ -294,19 +294,30 @@ function isInternalTjUrl(url: string): boolean {
   }
 }
 
+/** Открыть ссылку обновления обычной навигацией в новой вкладке. */
+function openUpdateLink(url: string): void {
+  if (typeof window === "undefined") return;
+  window.open(url, "_blank", "noopener");
+}
+
 export async function triggerUpdate(bottoms: UpdateBottom[]): Promise<UpdateResult> {
   const results: UpdateResult["results"] = [];
-  for (const b of bottoms) {
-    // Пропускаем внутренние URL Т—Ж: вызов извне гарантированно упадёт по CORS.
-    if (isInternalTjUrl(b.url)) {
-      results.push({
-        url: b.url,
-        tab: b.tab,
-        ok: false,
-        error: "Внутренний эндпоинт Т—Ж недоступен извне (CORS).",
-      });
-      continue;
-    }
+
+  // Внутренние эндпоинты Т—Ж не отдают CORS-заголовок, поэтому их нельзя
+  // вызвать через fetch() из внешнего SPA — браузер заблокирует запрос.
+  // Рабочий способ — открыть ссылку обычной навигацией (window.open), ровно
+  // как делает пользователь, кликая по ней вручную: на навигацию CORS не
+  // распространяется. window.open вызывается синхронно (до любого await),
+  // чтобы не сработал блокировщик всплывающих окон.
+  const internal = bottoms.filter((b) => isInternalTjUrl(b.url));
+  for (const b of internal) {
+    openUpdateLink(b.url);
+    results.push({ url: b.url, tab: b.tab, ok: true });
+  }
+
+  // Остальные ссылки (внешние) можно дёргать через fetch и проверять статус.
+  const external = bottoms.filter((b) => !isInternalTjUrl(b.url));
+  for (const b of external) {
     try {
       const resp = await fetch(b.url);
       results.push({ url: b.url, tab: b.tab, ok: resp.ok, status: resp.status });
@@ -314,6 +325,7 @@ export async function triggerUpdate(bottoms: UpdateBottom[]): Promise<UpdateResu
       results.push({ url: b.url, tab: b.tab, ok: false, error: e instanceof Error ? e.message : String(e) });
     }
   }
+
   return {
     triggered: true,
     hasErrors: results.some((r) => !r.ok),

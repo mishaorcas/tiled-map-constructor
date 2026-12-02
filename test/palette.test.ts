@@ -7,7 +7,9 @@ import {
   parseUpdateBottoms,
   parseDataValues,
   parseSettingsValues,
+  triggerUpdate,
 } from "../src/googleSheets.ts";
+import type { UpdateBottom } from "../src/settings.ts";
 
 test("generatePalette: single, 5 ступеней, валидные hex", () => {
   const pal = generatePalette({ baseColor: "41b47e", steps: 5, scaleType: "single", contrast: 0.5 });
@@ -176,6 +178,35 @@ test("parseUpdateBottoms: фильтрует пустые и заголовок"
   assert.equal(res[1].url, "https://b.example/update");
   assert.equal(res[2].tab, "настройки");
   assert.equal(res[2].url, "https://a.example/settings");
+});
+
+/* ---- triggerUpdate: внутренние эндпоинты Т—Ж ---- */
+
+test("triggerUpdate: открывает внутренние ссылки через window.open, без ошибки CORS", async () => {
+  const opened: string[] = [];
+  const prev = (globalThis as any).window;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  (globalThis as any).window = {
+    open: (url: string) => {
+      opened.push(url);
+      return null;
+    },
+  };
+  try {
+    const bottoms: UpdateBottom[] = [
+      { tab: "data", group: "Тест", url: "https://sheets.gke.tjournal.tech/api/v1/google_sheets/abc/tabs/data/update" },
+      { tab: "settings", group: "Прод", url: "https://feature-services.tinkoffjournal.ru/sheets/api/v1/google_sheets/abc/tabs/settings/update" },
+    ];
+    const res = await triggerUpdate(bottoms);
+    assert.equal(opened.length, 2);
+    assert.equal(opened[0], bottoms[0].url);
+    assert.equal(opened[1], bottoms[1].url);
+    // Внутренние ссылки считаются успешными (открыты навигацией).
+    assert.equal(res.hasErrors, false);
+    assert.ok(res.results.every((r) => r.ok));
+  } finally {
+    (globalThis as any).window = prev;
+  }
 });
 
 /* ---- parseDataValues: фильтрация пустых колонок ---- */
