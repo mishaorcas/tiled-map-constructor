@@ -11,7 +11,7 @@ interface Props {
   clientIdConfigured: boolean;
   connected: boolean;
   onSave: () => void;
-  onUpdate: () => void;
+  onUpdate: () => Promise<boolean>;
   onSignOut: () => void;
 }
 
@@ -29,7 +29,23 @@ export function SaveBar({
   onSignOut,
 }: Props) {
   const [showDiff, setShowDiff] = useState(false);
+  const [updating, setUpdating] = useState(false);
+  const [updateMsg, setUpdateMsg] = useState<string | null>(null);
   const changed = diff?.changed ?? [];
+
+  async function handleUpdate() {
+    if (updating) return;
+    setUpdating(true);
+    setUpdateMsg(null);
+    try {
+      const ok = await onUpdate();
+      setUpdateMsg(ok ? "Карта обновлена." : "Часть ссылок обновления вернула ошибку.");
+    } catch {
+      setUpdateMsg("Ошибка обновления карты.");
+    } finally {
+      setUpdating(false);
+    }
+  }
 
   return (
     <section className="card save-bar">
@@ -80,9 +96,18 @@ export function SaveBar({
         >
           {saving ? "Сохранение…" : "Сохранить в таблицу"}
         </button>
-        <button type="button" onClick={onUpdate} disabled={bottoms.length === 0}>
-          Обновить карту
+        <button
+          type="button"
+          onClick={handleUpdate}
+          disabled={bottoms.length === 0 || updating}
+        >
+          {updating ? "Обновление…" : "Обновить карту"}
         </button>
+        {updateMsg && (
+          <p className={updateMsg.includes("ошибку") || updateMsg.startsWith("Ошибка") ? "error" : "success"}>
+            {updateMsg}
+          </p>
+        )}
       </div>
 
       {saveMessage && <p className="success">{saveMessage}</p>}

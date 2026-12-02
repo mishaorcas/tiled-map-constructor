@@ -99,10 +99,14 @@ export function validateForm(form: MapSettingsForm): ValidationError[] {
   if (!form.annotation.sourceName.trim()) {
     errors.push({ field: "annotation.sourceName", message: "Название источника не может быть пустым." });
   }
-  try {
-    new URL(form.annotation.sourceUrl);
-  } catch {
-    errors.push({ field: "annotation.sourceUrl", message: "Ссылка на источник невалидна." });
+  // Ссылка необязательна (см. buildAnnotation: без URL выводится просто текст
+  // источника), поэтому пустое значение валидно. Непустое должно быть URL.
+  if (form.annotation.sourceUrl.trim() !== "") {
+    try {
+      new URL(form.annotation.sourceUrl);
+    } catch {
+      errors.push({ field: "annotation.sourceUrl", message: "Ссылка на источник невалидна." });
+    }
   }
 
   return errors;

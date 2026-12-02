@@ -122,6 +122,14 @@ test("validateForm: невалидная ссылка — ошибка", () => {
   assert.ok(validateForm(f).some((e) => e.field === "annotation.sourceUrl"));
 });
 
+test("validateForm: пустая ссылка — валидна (источник без URL)", () => {
+  const f = {
+    ...sampleForm(),
+    annotation: { ...sampleForm().annotation, sourceUrl: "" },
+  };
+  assert.deepEqual(validateForm(f), []);
+});
+
 /* ---- buildDiff ---- */
 
 test("buildDiff: без изменений => только unchanged", () => {

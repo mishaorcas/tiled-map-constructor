@@ -70,10 +70,23 @@ export type SettingsRow = Record<SettingsColumn, string>;
  * legendRows — строки с цветом/порогом/подписью;
  * wordFormRows — строки словоформ.
  */
+/** Раскладка листа settings.
+ *
+ * "new" — значения настроек лежат в строке 1, ниже блоками легенда, затем словоформы.
+ * "old" — строка 1 содержит ИМЕНА колонок, а строка 2 — смешанную строку настроек
+ *         (заголовок, стили, тултип, аннотация, первая ступень, первая словоформа),
+ *         ниже — остальные ступени и словоформы.
+ */
+export type SettingsLayout = "old" | "new";
+
 export interface SettingsSheet {
   header: SettingsRow;
   legendRows: SettingsRow[];
   wordFormRows: SettingsRow[];
+  /** Раскладка листа; по умолчанию "new". */
+  layout?: SettingsLayout;
+  /** Исходная прямоугольная сетка листа settings как прочитана (для точечной записи). */
+  rawValues?: string[][];
 }
 
 /* ============================================================

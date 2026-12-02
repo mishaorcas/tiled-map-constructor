@@ -11,6 +11,7 @@ import {
   DataColumnStats,
   SettingsSheet,
   SettingsRow,
+  SettingsLayout,
   SETTINGS_COLUMNS,
   UpdateBottom,
   UpdateResult,
@@ -86,32 +87,86 @@ export async function readSettings(id: string): Promise<SettingsSheet> {
 }
 
 /**
- * Разобрать сырые значения листа settings на header, legendRows и wordFormRows.
- * Классификация строк:
- *  - строка со словоформой (wordFormNumber/wordFormValue) -> wordFormRows;
- *  - иначе, если есть цвет/порог/подпись -> legendRows;
- *  - пустые строки игнорируются.
- * Смешанная строка (цвет + словоформа) классифицируется как словоформа,
- * потому что ступени легенды никогда не содержат wordFormNumber.
+ * Признак "старого" формата: первая строка — это имена колонок, а не значения.
+ * В новом формате значения настроек лежат уже в строке 1, поэтому строка 1
+ * содержит, например, HTML-обёртки <font>, hex-цвета, или имена вроде "value",
+ * но НЕ все 18 названий колонок подряд.
  */
-export function parseSettingsValues(values: string[][]): {
-  header: SettingsRow;
-  legendRows: SettingsRow[];
-  wordFormRows: SettingsRow[];
-} {
-  if (values.length === 0) return { header: emptySettingsRow(), legendRows: [], wordFormRows: [] };
-  const header = rowFrom(values[0]);
-  const legendRows: SettingsRow[] = [];
-  const wordFormRows: SettingsRow[] = [];
+function isOldLayout(values: string[][]): boolean {
+  const head = values[0] ?? [];
+  const first = (head[0] ?? "").trim();
+  // Заголовок в старом формате — имя колонки "heading" (без HTML-обёртки).
+  return first === "heading" && (head[1] ?? "").trim() === "subheading";
+}
+
+/**
+ * Разобрать сырые значения листа settings на header, legendRows и wordFormRows.
+ * Умеет и "новый", и "старый" формат (см. SettingsLayout):
+ *
+ *  - Новый: строка 1 — значения настроек, ниже блоками легенда, затем словоформы.
+ *  - Старый: строка 1 — ИМЕНА колонок, строка 2 — смешанная строка настроек
+ *    (заголовок, стили, тултип, аннотация, первая ступень, первая словоформа),
+ *    ниже — остальные ступени и словоформы.
+ */
+export function parseSettingsValues(values: string[][]): SettingsSheet {
+  const empty = { header: emptySettingsRow(), legendRows: [], wordFormRows: [] };
+  if (values.length === 0) return { ...empty, layout: "new", rawValues: values };
+
+  const layout: SettingsLayout = isOldLayout(values) ? "old" : "new";
+  const sheet: SettingsSheet = { ...empty, layout, rawValues: values };
+
+  if (layout === "new") {
+    sheet.header = rowFrom(values[0]);
+    for (let r = 1; r < values.length; r++) {
+      const row = rowFrom(values[r]);
+      if (row.wordFormNumber !== "" || row.wordFormValue !== "") {
+        sheet.wordFormRows.push(row);
+      } else if (row.color !== "" || row.colorValue !== "" || row.colorLegend !== "") {
+        sheet.legendRows.push(row);
+      }
+    }
+    return sheet;
+  }
+
+  // --- Старый формат ---
+  // Строка 1 — имена колонок (пропускаем как заголовок схемы).
+  // Строка 2 — смешанная строка настроек: настройки + первая ступень + первая словоформа.
+  // ВАЖНО: в старом формате одна физическая строка может содержать И ступень
+  // легенды (F/G/H), И словоформу (N/O/P/Q) одновременно. Ступень i живёт на
+  // строке 1+i, словоформа j — тоже на строке 1+j (независимо друг от друга).
+  // Поэтому ступени и словоформы извлекаются из КАЖДОЙ строки независимо.
+  const header = rowFrom(values[1] ?? []);
+  header.color = "";
+  header.colorValue = "";
+  header.colorLegend = "";
+  header.wordFormNumber = "";
+  header.wordFormValue = "";
+  header.wordFormVar = "";
+  header.wordFormText = "";
+  sheet.header = header;
+
   for (let r = 1; r < values.length; r++) {
     const row = rowFrom(values[r]);
+    // Слот легенды (F/G/H): ступень на строке r.
+    if (row.color !== "" || row.colorValue !== "" || row.colorLegend !== "") {
+      const l = emptySettingsRow();
+      l.color = row.color;
+      l.colorValue = row.colorValue;
+      l.colorLegend = row.colorLegend;
+      sheet.legendRows.push(l);
+    }
+    // Слот словоформы (N/O/P/Q): словоформа на строке r.
     if (row.wordFormNumber !== "" || row.wordFormValue !== "") {
-      wordFormRows.push(row);
-    } else if (row.color !== "" || row.colorValue !== "" || row.colorLegend !== "") {
-      legendRows.push(row);
+      const w = emptySettingsRow();
+      w.wordFormNumber = row.wordFormNumber;
+      w.wordFormValue = row.wordFormValue;
+      w.wordFormVar = row.wordFormVar;
+      w.wordFormText = row.wordFormText;
+      sheet.wordFormRows.push(w);
     }
   }
-  return { header, legendRows, wordFormRows };
+
+  return sheet;
 }
 
 /** Преобразовать массив значений в SettingsRow по известному порядку колонок. */

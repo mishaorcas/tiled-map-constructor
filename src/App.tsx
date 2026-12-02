@@ -215,14 +215,22 @@ export function App() {
     setSaving(true);
     try {
       const grid = buildGridFromForm();
-      const res = await writeSettingsGrid(spreadsheetId, token, grid);
+      // Пишем только изменённые ячейки относительно текущего состояния листа,
+      // сохраняя все прочие значения в таблице нетронутыми.
+      const res = await writeSettingsGrid(spreadsheetId, token, grid, currentSheet?.rawValues);
       if (!res.ok) {
         setError(res.error ?? "Не удалось записать в таблицу.");
       } else {
         setSaveMessage(`Сохранено (обновлено ячеек: ${res.updatedCells ?? "—"}).`);
         const next = fromSettingsSheet(toSettingsSheet(form));
         setForm({ ...next, tooltip: { ...next.tooltip, variables: data?.columns ?? [] } });
-        setCurrentSheet(toSettingsSheet(form));
+        // Сохраняем раскладку и новую сетку, чтобы последующие диффы/патчи
+        // корректно сравнивались с актуальным состоянием листа.
+        setCurrentSheet({
+          ...toSettingsSheet(form),
+          layout: currentSheet?.layout ?? "new",
+          rawValues: grid,
+        });
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -233,14 +241,16 @@ export function App() {
 
   function buildGridFromForm(): string[][] {
     const sheet = toSettingsSheet(form);
+    // Собираем сетку в той же раскладке, что и у открытой таблицы.
+    sheet.layout = currentSheet?.layout ?? "new";
     return buildGrid(sheet);
   }
 
-  async function updateMap() {
-    if (!bottoms.length) return;
+  async function updateMap(): Promise<boolean> {
+    if (!bottoms.length) return false;
     const res = await triggerUpdate(bottoms);
     setError(res.hasErrors ? "Часть ссылок обновления вернула ошибку." : null);
-    setSaveMessage(res.hasErrors ? null : "Карта обновлена.");
+    return !res.hasErrors;
   }
 
   return (
