@@ -140,9 +140,10 @@ test("toSettingsSheet: стили нормализованы", () => {
     },
   };
   const sheet = toSettingsSheet(f);
-  assert.equal(sheet.header.textColor, "ffffff");
-  assert.equal(sheet.header.noDataColor, "eeeeee");
-  assert.equal(sheet.header.noDataTextColor, "999999");
+  // Цвета в таблицу записываются с префиксом '#' (нормализованные).
+  assert.equal(sheet.header.textColor, "#ffffff");
+  assert.equal(sheet.header.noDataColor, "#eeeeee");
+  assert.equal(sheet.header.noDataTextColor, "#999999");
   assert.equal(sheet.header.noDataTooltip, "Нет данных");
 });
 

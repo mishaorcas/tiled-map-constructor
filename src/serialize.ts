@@ -45,6 +45,14 @@ export function normalizeHex(hex: string): HexColor {
 }
 
 /**
+ * Форматировать HEX для записи в таблицу: нормализованный цвет с префиксом '#'.
+ * Напр. "FFF" -> "#ffffff", "41B47E" -> "#41b47e".
+ */
+export function formatHexForSheet(hex: string): string {
+  return `#${normalizeHex(hex)}`;
+}
+
+/**
  * Надёжный парсинг числа из строки таблицы.
  * Поддерживает и десятичную запятую ("62,5"), и точку ("62.5"),
  * и пробелы-разделители тысяч ("1 000"). Возвращает null, если не число.
@@ -108,9 +116,9 @@ export function toSettingsSheet(form: MapSettingsForm): SettingsSheet {
   header.sortBy = form.map.sortBy;
   header.colorBy = form.map.colorBy;
   header.colorPalete = form.map.colorPalete;
-  header.textColor = normalizeHex(form.tileStyle.textColor);
-  header.noDataColor = normalizeHex(form.tileStyle.noDataColor);
-  header.noDataTextColor = normalizeHex(form.tileStyle.noDataTextColor);
+  header.textColor = formatHexForSheet(form.tileStyle.textColor);
+  header.noDataColor = formatHexForSheet(form.tileStyle.noDataColor);
+  header.noDataTextColor = formatHexForSheet(form.tileStyle.noDataTextColor);
   header.noDataTooltip = form.tileStyle.noDataTooltip;
   header.tooltip = wrapGray(form.tooltip.template);
   header.annotation = buildAnnotation(form);
@@ -118,7 +126,7 @@ export function toSettingsSheet(form: MapSettingsForm): SettingsSheet {
   // Легенда: по строке на ступень.
   const legendRows: SettingsRow[] = form.legend.steps.map((step, i) => {
     const row = emptySettingsRow();
-    row.color = normalizeHex(step.color);
+    row.color = formatHexForSheet(step.color);
     row.colorValue = String(step.colorValue);
     // Единица измерения добавляется к подписи первой строки.
     const unitSuffix = i === 0 && form.legend.unit ? ` ${form.legend.unit}` : "";
