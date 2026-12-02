@@ -294,38 +294,44 @@ function isInternalTjUrl(url: string): boolean {
   }
 }
 
-/** Открыть ссылку обновления обычной навигацией в новой вкладке. */
-function openUpdateLink(url: string): void {
-  if (typeof window === "undefined") return;
-  window.open(url, "_blank", "noopener");
+/**
+ * Вызвать ссылку обновления. Для внутренних эндпоинтов Т—Ж используется
+ * fetch(mode: "no-cors"), т.к. они не отдают CORS-заголовок: в этом режиме
+ * браузер отправляет запрос без требования CORS, а ответ возвращает как
+ * "opaque" (нечитаемый). Для триггера обновления этого достаточно — сам
+ * запрос доходит до сервера и побочный эффект выполняется, читать ответ
+ * не нужно. Окна в браузере не открываются.
+ */
+async function callUpdateUrl(url: string): Promise<{ ok: boolean; status?: number; error?: string }> {
+  if (isInternalTjUrl(url)) {
+    try {
+      // no-cors: запрос уходит на сервер, статус всегда 0 (opaque).
+      await fetch(url, { method: "GET", mode: "no-cors" });
+      return { ok: true };
+    } catch (e) {
+      // Истинная сетевая ошибка (нет сети, DNS и т.п.).
+      return { ok: false, error: e instanceof Error ? e.message : String(e) };
+    }
+  }
+  const resp = await fetch(url);
+  return { ok: resp.ok, status: resp.status };
 }
 
 export async function triggerUpdate(bottoms: UpdateBottom[]): Promise<UpdateResult> {
   const results: UpdateResult["results"] = [];
-
-  // Внутренние эндпоинты Т—Ж не отдают CORS-заголовок, поэтому их нельзя
-  // вызвать через fetch() из внешнего SPA — браузер заблокирует запрос.
-  // Рабочий способ — открыть ссылку обычной навигацией (window.open), ровно
-  // как делает пользователь, кликая по ней вручную: на навигацию CORS не
-  // распространяется. window.open вызывается синхронно (до любого await),
-  // чтобы не сработал блокировщик всплывающих окон.
-  const internal = bottoms.filter((b) => isInternalTjUrl(b.url));
-  for (const b of internal) {
-    openUpdateLink(b.url);
-    results.push({ url: b.url, tab: b.tab, ok: true });
-  }
-
-  // Остальные ссылки (внешние) можно дёргать через fetch и проверять статус.
-  const external = bottoms.filter((b) => !isInternalTjUrl(b.url));
-  for (const b of external) {
+  for (const b of bottoms) {
     try {
-      const resp = await fetch(b.url);
-      results.push({ url: b.url, tab: b.tab, ok: resp.ok, status: resp.status });
+      const r = await callUpdateUrl(b.url);
+      results.push({ url: b.url, tab: b.tab, ok: r.ok, status: r.status, error: r.error });
     } catch (e) {
-      results.push({ url: b.url, tab: b.tab, ok: false, error: e instanceof Error ? e.message : String(e) });
+      results.push({
+        url: b.url,
+        tab: b.tab,
+        ok: false,
+        error: e instanceof Error ? e.message : String(e),
+      });
     }
   }
-
   return {
     triggered: true,
     hasErrors: results.some((r) => !r.ok),

@@ -182,30 +182,38 @@ test("parseUpdateBottoms: фильтрует пустые и заголовок"
 
 /* ---- triggerUpdate: внутренние эндпоинты Т—Ж ---- */
 
-test("triggerUpdate: открывает внутренние ссылки через window.open, без ошибки CORS", async () => {
-  const opened: string[] = [];
-  const prev = (globalThis as any).window;
+test("triggerUpdate: внутренние ссылки вызываются через fetch no-cors без окон", async () => {
+  const calls: Array<{ url: string; init: RequestInit | undefined }> = [];
+  const realFetch = globalThis.fetch;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  (globalThis as any).window = {
-    open: (url: string) => {
-      opened.push(url);
-      return null;
-    },
+  (globalThis as any).fetch = (url: any, init?: any) => {
+    calls.push({ url: String(url), init });
+    return Promise.resolve({ ok: true, status: 0 } as Response);
   };
+  // no-cors не открывает окна — убедимся, что window.open не вызывается.
+  const prevOpen = (globalThis as any).window?.open;
+  let opened = 0;
+  (globalThis as any).window = { open: () => { opened++; return null; } };
   try {
     const bottoms: UpdateBottom[] = [
       { tab: "data", group: "Тест", url: "https://sheets.gke.tjournal.tech/api/v1/google_sheets/abc/tabs/data/update" },
       { tab: "settings", group: "Прод", url: "https://feature-services.tinkoffjournal.ru/sheets/api/v1/google_sheets/abc/tabs/settings/update" },
     ];
     const res = await triggerUpdate(bottoms);
-    assert.equal(opened.length, 2);
-    assert.equal(opened[0], bottoms[0].url);
-    assert.equal(opened[1], bottoms[1].url);
-    // Внутренние ссылки считаются успешными (открыты навигацией).
+    // Ссылки ушли через fetch, а не через окна.
+    assert.equal(opened, 0);
+    assert.equal(calls.length, 2);
+    // no-cors запросы.
+    for (const c of calls) {
+      assert.equal((c.init as RequestInit | undefined)?.mode, "no-cors");
+    }
+    assert.equal(calls[0].url, bottoms[0].url);
+    assert.equal(calls[1].url, bottoms[1].url);
     assert.equal(res.hasErrors, false);
     assert.ok(res.results.every((r) => r.ok));
   } finally {
-    (globalThis as any).window = prev;
+    (globalThis as any).fetch = realFetch;
+    (globalThis as any).window = prevOpen ? { open: prevOpen } : undefined;
   }
 });
 
