@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { generatePalette, suggestThresholds, lightenColor } from "../src/palette.ts";
+import { generatePalette, suggestThresholds, lightenColor, darkenColor } from "../src/palette.ts";
 import {
   extractSpreadsheetId,
   parseUpdateBottoms,
@@ -76,6 +76,32 @@ test("lightenColor: осветляет и возвращает валидный 
 test("lightenColor: некорректный вход возвращает дефолтный цвет", () => {
   assert.equal(lightenColor(""), "dff5e7");
   assert.equal(lightenColor("zzz"), "dff5e7");
+});
+
+test("darkenColor: затемняет и возвращает валидный hex", () => {
+  const c = darkenColor("318f63");
+  assert.match(c, /^[0-9a-f]{6}$/);
+  const lum = (h: string) =>
+    parseInt(h.slice(0, 2), 16) + parseInt(h.slice(2, 4), 16) + parseInt(h.slice(4, 6), 16);
+  assert.ok(lum(c) < lum("318f63"), "затемнённый цвет должен быть темнее исходного");
+});
+
+test("darkenColor: многократное применение монотонно затемняет", () => {
+  const lum = (h: string) =>
+    parseInt(h.slice(0, 2), 16) + parseInt(h.slice(2, 4), 16) + parseInt(h.slice(4, 6), 16);
+  let c = "318f63";
+  let prev = lum(c);
+  for (let i = 0; i < 8; i++) {
+    c = darkenColor(c);
+    const cur = lum(c);
+    assert.ok(cur < prev, `шаг ${i}: цвет должен становиться темнее`);
+    prev = cur;
+  }
+});
+
+test("darkenColor: некорректный вход возвращает дефолтный цвет", () => {
+  assert.equal(darkenColor(""), "123f2d");
+  assert.equal(darkenColor("zzz"), "123f2d");
 });
 
 test("generatePalette: contrast вне [0,1] ограничивается (clamp)", () => {
